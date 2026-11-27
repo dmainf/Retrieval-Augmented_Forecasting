@@ -18,8 +18,8 @@ Per query:
 Values are averaged over the origins of each channel and then over the channels; differences against
 --ref carry a bootstrap SE (origins resampled within each channel).
 
-  python3 codes/contrib.py --heads L12H1,L11H10,L10H12 --runs results/ETTh1_val_attn_L12H1+L11H10+L10H12 \
-      results/ETTh1_val_attn_L12H1+L11H10+L10H12_vavpre results/ETTh1_val_random --out results/ETTh1_val_contrib.json
+  python3 codes/contrib.py --heads L12H1,L11H10,L10H12 --runs runs/value/ETTh1_val_proposed \
+      runs/value/ETTh1_val_proposed-e runs/value/ETTh1_val_random --out runs/value/ETTh1_val_contrib.json
 """
 import argparse
 import json

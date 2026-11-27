@@ -1,40 +1,26 @@
 """How the reference examples are chosen.
 
-Every method picks K examples per query among the same candidates: train windows
-of the query's channel that end at least GAP points before the forecast origin,
---candidates of them drawn at random per query (all of them when 0).
+Every method picks K examples per query among the same candidates: train windows of the query's
+channel that end at least GAP points before the forecast origin, --candidates of them drawn at
+random per query (all of them when 0).
 
 random    the first K candidates (the draw is already random)
-match     <query side>=<window side>, nearest K by --metric:
-            ctx=ctx   the query's last seq_len history points vs the window's context
-            fc=fc     the query's no-reference forecast vs the window's no-reference
-                      forecast from its own context only
-            fc=fut    the query's forecast vs the window's future
-            fut=fc    the query's TRUE future vs the window's forecast (diagnostic)
-            fut=fut   the query's TRUE future vs the window's future (diagnostic bound)
-          with --match-norm context every series is standardized on its own context
-          (the query on its last seq_len points, the window on its context) first.
-attn      group attention of chosen heads: per head and forecast column, a softmax
-          of the query's query vector over its own key and the candidates' keys; the
-          weights on the candidates are averaged over the forecast columns, renormed
-          to sum to 1 and averaged over the heads, and the K largest are kept.
-            precompute  every row runs on its own, so a candidate's key is fixed and
-                        computed once per window (rows do not read each other)
+ctx       z-normalized Euclidean nearest neighbours: the query's last seq_len history points and
+          each window's context, both standardized on themselves (match)
+oracle    the same with the query's TRUE future against each window's future, both standardized on
+          their own context (diagnostic; it reads the answer)
+proposed  group attention of chosen heads: per head and forecast column, a softmax of the query's
+          query vector over its own key and the candidates' keys; the weights on the candidates are
+          averaged over the forecast columns, renormed to sum to 1 and averaged over the heads, and
+          the K largest are kept.
+            precompute  every row runs on its own, so a candidate's key is fixed and computed once
+                        per window (rows do not read each other)
             exact       the query and all its candidates in one forward
           --value-score also runs every candidate with its future hidden (masked_score)
-state     the candidates whose state with the future hidden is nearest to the query's
-          (state_distance), every row run on its own as in precompute (the outputs of
-          single heads are --select attn --value-score vpre):
-            out    the output of a layer's group attention (all heads) at --layers
-            in     the input of a layer's group attention (after its layer norm) at --layers
-            final  the encoder's final state, which the forecast head reads
 """
 import zlib
 
 import numpy as np
-
-MATCHES = ("ctx=ctx", "fc=fc", "fc=fut", "fut=fc", "fut=fut")
-METRICS = ("l2", "cosine", "corr")
 
 
 def candidates(limit: np.ndarray, n_pool: int, m: int, seed: int, channel: str, ids=None):
@@ -71,29 +57,38 @@ def standardize(x: np.ndarray, ctx: np.ndarray) -> np.ndarray:
     return (x - mu) / np.maximum(sd, 1e-8)
 
 
-def distance(q: np.ndarray, d: np.ndarray, metric: str) -> np.ndarray:
-    """q (L,), d (M, L) -> (M,) distances, smaller is nearer."""
-    if metric == "l2":
-        return np.sqrt(((d - q) ** 2).sum(-1))
-    if metric == "corr":
-        q, d = q - q.mean(), d - d.mean(-1, keepdims=True)
-    elif metric != "cosine":
-        raise ValueError(metric)
-    return 1.0 - d @ q / np.maximum(np.linalg.norm(d, axis=-1) * np.linalg.norm(q), 1e-12)
-
-
-def match(pair: str, query: dict, window: dict, cand, valid, k: int, metric: str, norm: str):
-    """query / window: {"ctx", "fut", "fc"} arrays of the queries (n, L) and the pool (N, L)."""
-    qs, ws = pair.split("=")
-    q = query[qs].astype(np.float64)
-    w = window[ws].astype(np.float64)
-    if norm == "context":
-        q = standardize(q, query["ctx"].astype(np.float64))
-        w = standardize(w, window["ctx"].astype(np.float64))
-    score = np.empty(cand.shape)
-    for i in range(len(q)):
-        score[i] = -distance(q[i], w[cand[i]], metric)
-    return top_k(score, cand, valid, k)
+def match(q: np.ndarray, q_ctx: np.ndarray, w: np.ndarray, w_ctx: np.ndarray, cand, valid, k: int,
+          chunk: int = 64, margin: int = 64):
+    """K nearest windows by Euclidean distance after each side is standardized on its own context:
+    q (n, L) against w (N, L), q_ctx and w_ctx the contexts they are standardized on. Distances to the
+    whole pool come from one matrix product per chunk of queries; the nearest k + margin are then
+    measured exactly and ordered by (distance, position in the draw), as a stable sort of every
+    candidate would order them. A query whose exact k-th distance is not clearly below the rest falls
+    back to measuring every candidate exactly. -> pool indices and minus the distances (n, k)."""
+    if (valid.sum(1) < k).any():
+        raise ValueError(f"a query has fewer than k={k} candidates")
+    zq = standardize(q.astype(np.float64), q_ctx.astype(np.float64))
+    zw = standardize(w.astype(np.float64), w_ctx.astype(np.float64))
+    nw = (zw ** 2).sum(1)
+    idx = np.empty((len(q), k), dtype=np.int64)
+    score = np.empty((len(q), k))
+    for lo in range(0, len(q), chunk):
+        d2 = (zq[lo:lo + chunk] ** 2).sum(1)[:, None] + nw[None] - 2 * zq[lo:lo + chunk] @ zw.T
+        for i in range(lo, min(lo + chunk, len(q))):
+            c, ok = cand[i], valid[i]
+            approx = np.where(ok, d2[i - lo, c], np.inf)
+            m = min(k + margin, int(ok.sum()))
+            pos = np.argpartition(approx, m - 1)[:m] if m < len(c) else np.flatnonzero(ok)
+            exact = np.sqrt(((zw[c[pos]] - zq[i]) ** 2).sum(1))
+            order = np.lexsort((pos, exact))[:k]
+            rest = np.setdiff1d(np.flatnonzero(ok), pos, assume_unique=True)
+            tol = 1e-6 * (1.0 + exact.max())
+            if len(rest) and exact[order[-1]] ** 2 >= approx[rest].min() - tol:
+                pos = np.flatnonzero(ok)
+                exact = np.sqrt(((zw[c[pos]] - zq[i]) ** 2).sum(1))
+                order = np.lexsort((pos, exact))[:k]
+            idx[i], score[i] = c[pos[order]], -exact[order]
+    return idx, score
 
 
 def head_weights(att: np.ndarray, valid: np.ndarray) -> np.ndarray:
@@ -103,10 +98,9 @@ def head_weights(att: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return w / np.maximum(w.sum(-1, keepdims=True), 1e-30)
 
 
-def head_score(att: np.ndarray, valid: np.ndarray, mix: np.ndarray = None) -> np.ndarray:
-    """(M,) score of the candidates: head_weights averaged over the heads (weighted by mix)."""
-    w = head_weights(att, valid)
-    return w.mean(0) if mix is None else (mix[:, None] * w).sum(0) / mix.sum()
+def head_score(att: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """(M,) score of the candidates: head_weights averaged over the heads."""
+    return head_weights(att, valid).mean(0)
 
 
 def precomputed_attention(q: np.ndarray, k_self: np.ndarray, k_pool: np.ndarray,
@@ -121,11 +115,7 @@ def precomputed_attention(q: np.ndarray, k_self: np.ndarray, k_pool: np.ndarray,
 
 
 VALUE_SCORES = ("none", "q", "qpre", "qchange", "qchange_s", "k", "kpre", "kchange", "kchange_s", "v", "vpre",
-                "vchange", "vchange_s", "qkpre", "qkchange", "qkv", "qkvpre", "qkvchange", "avpre", "avchpre",
-                "qkvo", "qkbi", "jac", "jac_s", "vscale", "vstab", "vnorm", "cosvscale")
-JOINT_SCORES = ("qkvo",)
-RAW_SCORES = ("jac", "jac_s")
-MASKED_ONLY = ("qkvo", "qkbi", "jac", "jac_s", "vscale", "vstab", "vnorm", "cosvscale")
+                "vchange", "vchange_s", "qkpre", "qkchange", "qkv", "qkvpre", "qkvchange", "avpre", "avchpre")
 
 
 def out_projection(gram: np.ndarray):
@@ -136,25 +126,9 @@ def out_projection(gram: np.ndarray):
     return lambda v: np.einsum("...hcd,hde->...hce", v.astype(np.float64), ch).astype(np.float32)
 
 
-def joint_projection(gram: np.ndarray, n_heads: int):
-    """Map values (..., heads, cols, d) to (..., heads, cols, heads * d) by the rows of the Cholesky factor
-    of the heads' joint W_O^T W_O (gram, (heads * d, heads * d)) that belong to each head, so that the norm
-    of a sum over the heads of mapped values is that of the sum of the heads' outputs v W_O."""
-    g = gram.astype(np.float64)
-    ch = np.linalg.cholesky(g + 1e-9 * np.trace(g) / len(g) * np.eye(len(g)))
-    ch = ch.reshape(n_heads, len(g) // n_heads, len(g))
-    return lambda v: np.einsum("...hcd,hde->...hce", v.astype(np.float64), ch).astype(np.float32)
-
-
 def _softmax(x: np.ndarray) -> np.ndarray:
     x = np.exp(x - x.max(-1, keepdims=True))
     return x / x.sum(-1, keepdims=True)
-
-
-def state_distance(x0: np.ndarray, x: np.ndarray) -> np.ndarray:
-    """x0 (units, cols, d) of the query, x (M, units, cols, d) of the candidates -> (M,) sum over the
-    units (heads or layers) and forecast columns of the Euclidean distance |x_j - x0|."""
-    return np.sqrt(((x.astype(np.float64) - x0.astype(np.float64)[None]) ** 2).sum(-1)).sum((1, 2))
 
 
 def candidate_terms(q0: np.ndarray, k0: np.ndarray, v0: np.ndarray, X: dict) -> dict:
@@ -190,9 +164,7 @@ def candidate_terms(q0: np.ndarray, k0: np.ndarray, v0: np.ndarray, X: dict) -> 
 TERM_NEEDS = {"qk": ("k",), "q": ("q",), "qpre": ("qm",), "qchange": ("q", "qm"), "k": ("k",), "kpre": ("km",),
               "kchange": ("k", "km"), "v": ("v",), "vpre": ("vm",), "vchange": ("v", "vm"), "qkpre": ("km",),
               "qkchange": ("k", "km"), "qkv": ("k", "v"), "qkvpre": ("km", "vm"), "qkvchange": ("k", "v", "vm"),
-              "avpre": ("k", "vm"), "avchpre": ("k", "v", "vm"), "qkvo": ("k", "v"),
-              "qkbi": ("q", "k"), "jac": ("k", "v"), "vscale": ("k", "v"), "vstab": ("k", "v"),
-              "vnorm": ("k", "v"), "cosvscale": ("k", "v")}
+              "avpre": ("k", "vm"), "avchpre": ("k", "v", "vm")}
 MASKED_NEEDS = {k: TERM_NEEDS[k.removesuffix("_s")] for k in VALUE_SCORES if k != "none"}
 _SMALL_FIRST = ("q", "qpre", "k", "kpre", "vpre")
 
@@ -220,12 +192,7 @@ def head_terms(kind: str, t: dict) -> np.ndarray:
       qkvpre      sum over the columns of softmax(q0 km_j) |vm_j - v0|
       qkvchange   sum over the columns of softmax(q0 k_j) |v_j - vm_j|
       avpre       qk / the sum of |vm_j - v0| over the columns
-      avchpre     qk times the sum of |v_j - vm_j| over the columns / the sum of |vm_j - v0|
-    qkvo (masked_score only) sums softmax(q0 k_j) (v_j - v0) W_O over the heads before the norm; qkbi (masked_score
-    only) is qk times how much the candidate's row reads the query's, per head the mean over the columns of the
-    softmax of [q_j k_j, q_j k0] on the query (both run with the candidate's future, as in the forecast); jac
-    (masked_score only) is the norm of the first-order change of the forecast without reference, J sum over the
-    heads and the columns the query reads of softmax(q0 k_j) (v_j - v0) W_O, larger first (jac_s smaller first)."""
+      avchpre     qk times the sum of |v_j - vm_j| over the columns / the sum of |vm_j - v0|"""
     if kind.endswith("_s"):
         return -head_terms(kind[:-2], t)
     if kind in ("q", "qpre", "qchange", "k", "kpre", "kchange", "v", "vpre", "vchange"):
@@ -250,60 +217,15 @@ def head_terms(kind: str, t: dict) -> np.ndarray:
 
 
 def masked_score(kind: str, q: np.ndarray, k_self: np.ndarray, v_self: np.ndarray, cand: np.ndarray,
-                 vecs: dict, jac: np.ndarray = None, cols: np.ndarray = None) -> np.ndarray:
+                 vecs: dict) -> np.ndarray:
     """(M,) score of one query's candidates cand (pool indices, all valid): head_terms averaged over the
-    heads (avpre, avchpre: the heads' mean qk times / over the distances summed over the heads; qkvo: the
-    norm, summed over the columns, of softmax(q0 k_j) (v_j - v0) summed over the heads, with the values mapped
-    by joint_projection). q, k_self, v_self (heads, cols, d) are the query's, vecs the arrays of every pool
-    window (N, heads, cols, d) named as in candidate_terms. jac, jac_s take the query's forecast Jacobian through
-    each head's slice of W_O (heads, cols, pred_len, d), raw values, and cols (cols,) 1 where the query reads
-    the examples. vscale: qk times 2|v0||v_j| / (|v0|^2 + |v_j|^2) of the heads' outputs, averaged over the
-    columns, per head. vstab: qk / (1 + sum |v_j - v0| / sum |v0|), vnorm: qk / sum |v_j|
-    (sums over the heads and columns), cosvscale: cos(q0, k_j) times the vscale factor, both averaged
-    over the columns, per head."""
+    heads (avpre, avchpre: the heads' mean qk times / over the distances summed over the heads). q, k_self,
+    v_self (heads, cols, d) are the query's, vecs the arrays of every pool window (N, heads, cols, d) named
+    as in candidate_terms."""
     X = {x: vecs[x][cand] for x in MASKED_NEEDS[kind]}
-    if kind in ("jac", "jac_s"):
-        t = candidate_terms(q, k_self, v_self, {"k": X["k"]})
-        w = _weights(t["qk"], t["self"]) * cols[None, :, None]
-        d = np.einsum("hcm,hctd,mhcd->mt", w, jac.astype(np.float64),
-                      X["v"].astype(np.float64) - v_self.astype(np.float64)[None])
-        return (-1 if kind == "jac_s" else 1) * np.sqrt((d ** 2).sum(-1))
-    if kind == "qkvo":
-        t = candidate_terms(q, k_self, v_self, {"k": X["k"]})
-        w = _weights(t["qk"], t["self"])
-        g = np.einsum("hcm,mhce->mce", w, X["v"].astype(np.float64) - v_self.astype(np.float64)[None])
-        return np.sqrt((g ** 2).sum(-1)).sum(-1)
-    if kind in ("vscale", "vstab", "vnorm", "cosvscale"):
-        t = candidate_terms(q, k_self, v_self, {"k": X["k"]})
-        V, v0 = X["v"].astype(np.float64), v_self.astype(np.float64)
-        a = np.sqrt((v0 ** 2).sum(-1))[..., None]
-        b = np.sqrt((V ** 2).sum(-1)).transpose(1, 2, 0)
-        if kind == "vstab":
-            d = np.sqrt(((V - v0[None]) ** 2).sum(-1)).sum((1, 2))
-            return head_terms("qk", t).mean(0) / (1 + d / max(a.sum(), 1e-30))
-        if kind == "vnorm":
-            return head_terms("qk", t).mean(0) / np.maximum(b.sum((0, 1)), 1e-30)
-        match = (2 * a * b / np.maximum(a ** 2 + b ** 2, 1e-30)).mean(1)
-        if kind == "vscale":
-            return (head_terms("qk", t) * match).mean(0)
-        K, q0 = X["k"].astype(np.float64), q.astype(np.float64)
-        cos = np.einsum("mhcd,hcd->hcm", K, q0) / np.maximum(
-            np.sqrt((K ** 2).sum(-1)).transpose(1, 2, 0) * np.sqrt((q0 ** 2).sum(-1))[..., None], 1e-30)
-        return (cos.mean(1) * match).mean(0)
-    if kind == "qkbi":
-        t = candidate_terms(q, k_self, v_self, {"k": X["k"]})
-        Q = X["q"].astype(np.float64)
-        rev = np.einsum("mhcd,hcd->hcm", Q, k_self.astype(np.float64))
-        own = np.einsum("mhcd,mhcd->hcm", Q, X["k"].astype(np.float64))
-        reads = (1 / (1 + np.exp(own - rev))).mean(1)
-        return (head_terms("qk", t) * reads).mean(0)
     t = candidate_terms(q, k_self, v_self, X)
     if kind == "avpre":
         return head_terms("qk", t).mean(0) / np.maximum(t["vpre"].sum((0, 1)), 1e-30)
     if kind == "avchpre":
         return head_terms("qk", t).mean(0) * t["vchange"].sum((0, 1)) / np.maximum(t["vpre"].sum((0, 1)), 1e-30)
     return head_terms(kind, t).mean(0)
-
-
-STATES = ("out", "in", "final")
-

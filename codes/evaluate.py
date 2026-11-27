@@ -5,14 +5,10 @@ forecasting literature (PatchTST etc. standardize every channel with train
 statistics), then averaged over channels. The train std is recomputed from the
 dataset named in the run's _args.json.
 
-e-scores: errors divided by the std of the channel's own evaluated ground truth
-instead. That weights the channels by how hard the evaluated period is rather
-than by their train scale, and can change an improvement ratio noticeably.
-
 The table is long (one row per channel, window and horizon step, columns true
 and q0.1 ... q0.9).
 
-  python3 codes/evaluate.py results/ETTh1_val_none.parquet [more.parquet ...]
+  python3 codes/evaluate.py runs/main/ETTh1_test_none.parquet [more.parquet ...]
 
 --compare puts runs side by side against a reference run (e.g. the proposed method) on the
 same query windows: the change of MSE and MAE against no reference, the difference to the
@@ -22,19 +18,19 @@ correction (true - no reference), the mean |movement|, the change of MSE against
 per channel and the share of origins whose MSE is below the reference's. Every run must cover
 the base run's origins.
 
-  python3 codes/evaluate.py --compare results/ETTh1_val_none results/ETTh1_val_attn_L12H1+L11H10+L10H12 \
-      results/ETTh1_val_attn_L12H1+L11H10+L10H12_vavpre [more runs ...] --out results/x.json
+  python3 codes/evaluate.py --compare runs/main/ETTh1_test_none runs/main/ETTh1_test_proposed \
+      runs/main/ETTh1_test_proposed-e [more runs ...] --out runs/main/ETTh1_test_compare.json
 
 --picks compares the examples runs picked (<run>_selected.parquet, also from run.py --select-only)
 with the oracle's, the K examples whose futures are nearest to the query's true future (run.py
---select fut=fut; it cheats by reading the true future), without running the model: per run the
+--select oracle; it cheats by reading the true future), without running the model: per run the
 share of its examples among the oracle's (overlap), the mean RMSE between two of its picked examples' futures (spread),
 the RMSE between the mean of the picked futures and the query's true future (center)
 and the mean RMSE between a picked example's future and the query's true
 future, each standardized on its own context (dist).
 
-  python3 codes/evaluate.py --picks results/ETTh1_val_fut-fut results/ETTh1_val_attn_L12H1+L11H10+L10H12 \
-      [more runs ...] --out results/x.json
+  python3 codes/evaluate.py --picks runs/selection/ETTh1_val_oracle runs/selection/ETTh1_val_proposed \
+      [more runs ...] --out runs/selection/ETTh1_val_picks.json
 """
 import json
 import os
@@ -68,10 +64,9 @@ def train_std(args_path: str) -> dict:
     return dict(zip(data.channels, data.values[lo:hi].std(0).astype(np.float64)))
 
 
-def channel_scores(table: pd.DataFrame, scale: dict = None, median: str = "q0.5") -> pd.DataFrame:
+def channel_scores(table: pd.DataFrame, scale: dict, median: str = "q0.5") -> pd.DataFrame:
     """MSE / MAE of the median and mean pinball loss per channel, each divided by
-    scale[channel] (squared for MSE), or by the std of the channel's own truth
-    when scale is None."""
+    scale[channel] (squared for MSE)."""
     if median not in table.columns:
         raise ValueError(f"no {median} column in the table")
     cols = quantile_columns(table)
@@ -83,18 +78,16 @@ def channel_scores(table: pd.DataFrame, scale: dict = None, median: str = "q0.5"
         for c in cols:
             q, diff = float(c[1:]), y - g[c].to_numpy(np.float64)
             ql += np.maximum(q * diff, (q - 1.0) * diff).mean()
-        sd = y.std() if scale is None else scale[name]
+        sd = scale[name]
         rows[name] = {"MSE": (err ** 2).mean() / sd ** 2, "MAE": np.abs(err).mean() / sd,
                       "QL": ql / len(cols) / sd}
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
 def evaluate(path: str) -> dict:
-    """Main scores (train std) and e-scores (evaluated-truth std), averaged over channels."""
+    """Scores in train-std units, averaged over channels."""
     table = pd.read_parquet(path)
-    main = channel_scores(table, train_std(path[:-len(".parquet")] + "_args.json")).mean()
-    own = channel_scores(table).mean()
-    return {**main.to_dict(), **{f"e{k}": v for k, v in own.items()}}
+    return channel_scores(table, train_std(path[:-len(".parquet")] + "_args.json")).mean().to_dict()
 
 
 KEY = ["channel", "window", "h"]
@@ -231,7 +224,7 @@ def main():
     paths = [p for p in sys.argv[1:] if not p.endswith("_selected.parquet")]
     if not paths:
         raise SystemExit(__doc__)
-    names = METRICS + [f"e{m}" for m in METRICS]
+    names = METRICS
     print("".join(f"{n:>8s}" for n in names) + "  path")
     for path in paths:
         s = evaluate(path)
