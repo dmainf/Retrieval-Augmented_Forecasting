@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAF 論文の骨組み</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  --ground: #F2F5F7;
+  --surface: #FFFFFF;
+  --surface-sunk: #E9EEF2;
+  --ink: #131A21;
+  --ink-soft: #5C6873;
+  --ink-faint: #8794A1;
+  --rule: #D6DEE5;
+  --rule-soft: #E5EBF0;
+  --accent: #2F5F8F;
+  --accent-tint: #D5E3F0;
+  --accent-wash: rgba(47, 95, 143, 0.10);
+  --oracle: #B0621C;
+  --oracle-tint: #F3DFC7;
+  --oracle-wash: rgba(176, 98, 28, 0.12);
+  --warn: #A03A2E;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+
+  --f-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --f-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0F141A;
+    --surface: #161E26;
+    --surface-sunk: #1C262F;
+    --ink: #E3EAF1;
+    --ink-soft: #97A5B3;
+    --ink-faint: #6E7D8C;
+    --rule: #2A3540;
+    --rule-soft: #222C36;
+    --accent: #7FB0DC;
+    --accent-tint: #24384B;
+    --accent-wash: rgba(127, 176, 220, 0.13);
+    --oracle: #E0A164;
+    --oracle-tint: #3A2B1B;
+    --oracle-wash: rgba(224, 161, 100, 0.14);
+    --warn: #E08476;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #0F141A;
+  --surface: #161E26;
+  --surface-sunk: #1C262F;
+  --ink: #E3EAF1;
+  --ink-soft: #97A5B3;
+  --ink-faint: #6E7D8C;
+  --rule: #2A3540;
+  --rule-soft: #222C36;
+  --accent: #7FB0DC;
+  --accent-tint: #24384B;
+  --accent-wash: rgba(127, 176, 220, 0.13);
+  --oracle: #E0A164;
+  --oracle-tint: #3A2B1B;
+  --oracle-wash: rgba(224, 161, 100, 0.14);
+  --warn: #E08476;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page { padding: 0 20px 96px; }
+.prose { max-width: 40rem; margin-inline: auto; }
+.wide  { max-width: 66rem; margin-inline: auto; }
+
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  border-bottom: 1px solid var(--rule);
+  padding: 64px 0 40px;
+  margin-bottom: 56px;
+}
+.kicker {
+  font-family: var(--f-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 18px;
+}
+h1 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 5.5vw, 2.9rem);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+.subtitle {
+  font-family: var(--f-display);
+  font-size: 1.3rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: -8px 0 24px;
+  text-wrap: balance;
+}
+.standfirst {
+  font-size: 1.03rem;
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 34rem;
+}
+
+/* ---------- section rhythm ---------- */
+
+section { margin-bottom: 72px; }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+  margin-bottom: 28px;
+}
+.sec-num {
+  font-family: var(--f-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  flex: none;
+}
+h2 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 1.42rem;
+  line-height: 1.45;
+  margin: 0;
+  text-wrap: balance;
+}
+h3 {
+  font-family: var(--f-body);
+  font-weight: 700;
+  font-size: 1.02rem;
+  margin: 38px 0 12px;
+  letter-spacing: 0.01em;
+}
+p { margin: 0 0 1.15em; }
+strong { font-weight: 700; }
+.em-blue { color: var(--accent); font-weight: 700; }
+.em-amber { color: var(--oracle); font-weight: 700; }
+
+code {
+  font-family: var(--f-mono);
+  font-size: 0.85em;
+  background: var(--surface-sunk);
+  padding: 0.12em 0.4em;
+  border-radius: 3px;
+}
+
+/* ---------- plates: figures, diagrams, tables ---------- */
+
+.plate {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  margin: 32px 0;
+  overflow: hidden;
+}
+.plate-body { padding: 22px 24px; }
+.plate-cap {
+  border-top: 1px solid var(--rule-soft);
+  padding: 12px 24px 14px;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
+}
+.plate-cap b {
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.shot { background: #FFFFFF; padding: 14px; }
+.shot-scroll { overflow-x: auto; }
+.shot img { display: block; width: 100%; min-width: 720px; height: auto; }
+.shot--narrow img { min-width: 420px; max-width: 560px; margin-inline: auto; }
+
+svg.diagram { display: block; width: 100%; height: auto; }
+
+/* ---------- tables ---------- */
+
+.table-scroll { overflow-x: auto; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 560px;
+  font-family: var(--f-mono);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+caption { display: none; }
+th, td {
+  padding: 9px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--rule-soft);
+  white-space: nowrap;
+}
+thead th {
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  border-bottom: 1px solid var(--rule);
+}
+tbody th, td.lbl {
+  text-align: left;
+  font-family: var(--f-body);
+  font-weight: 500;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+tr.ctx td, tr.ctx th { background: var(--accent-wash); }
+tr.orc td, tr.orc th { background: var(--oracle-wash); }
+td.best { font-weight: 600; color: var(--oracle); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+
+/* ---------- callouts ---------- */
+
+.callout {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-wash);
+  padding: 16px 20px;
+  margin: 28px 0;
+  border-radius: 0 4px 4px 0;
+}
+.callout.amber { border-left-color: var(--oracle); background: var(--oracle-wash); }
+.callout p:last-child { margin-bottom: 0; }
+.callout .lead {
+  font-family: var(--f-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  font-family: var(--f-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 3px;
+  vertical-align: 0.15em;
+  background: var(--warn);
+  color: var(--surface);
+}
+:root[data-theme="dark"] .badge,
+:root:not([data-theme="light"]) .badge { color: #12181F; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .badge { color: #FFFFFF; }
+}
+
+/* ---------- branch list ---------- */
+
+.branch {
+  display: grid;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 28px 0;
+}
+.branch > div {
+  background: var(--surface);
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  align-items: baseline;
+}
+.branch .cond {
+  font-family: var(--f-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+}
+.branch .then { font-size: 0.94rem; line-height: 1.7; }
+.branch .then b { color: var(--accent); }
+
+/* ---------- axis cards ---------- */
+
+.axes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 28px 0;
+}
+.axis {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 18px 20px;
+}
+.axis h4 {
+  font-family: var(--f-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.axis .q { font-size: 0.9rem; font-weight: 700; margin: 0 0 12px; }
+.axis dl { margin: 0; font-size: 0.84rem; line-height: 1.65; }
+.axis dt {
+  font-family: var(--f-mono);
+  font-size: 0.78rem;
+  color: var(--ink);
+  font-weight: 500;
+  margin-top: 8px;
+}
+.axis dt:first-child { margin-top: 0; }
+.axis dd { margin: 0; color: var(--ink-soft); font-size: 0.82rem; line-height: 1.6; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin: 0 0 16px;
+  font-family: var(--f-body);
+}
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.swatch { width: 22px; height: 10px; border-radius: 2px; flex: none; }
+
+.footnote {
+  border-top: 1px solid var(--rule);
+  padding-top: 22px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  line-height: 1.75;
+}
+.footnote p { margin-bottom: 0.6em; }
+
+math { font-size: 1.02em; color: var(--ink); }
+math[display="block"].eq {
+  display: block;
+  margin: 22px auto;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--rule-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  overflow-x: auto;
+  font-size: 1.08em;
+}
+math mtext { font-family: var(--f-body); font-size: 0.78em; color: var(--ink-faint); }
+td math, .plate-cap math { font-size: 0.95em; }
+pre {
+  font-family: var(--f-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin: 0 0 1.15em;
+  overflow-x: auto;
+}
+
+.rfig { --warn-wash: rgba(160, 58, 46, 0.09); --s1: var(--accent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rfig { --warn-wash: rgba(224, 132, 118, 0.12); } }
+:root[data-theme="dark"] .rfig { --warn-wash: rgba(224, 132, 118, 0.12); }
+.rfig svg { display: block; width: 100%; height: auto; }
+.rfig .chart text { font-family: var(--f-mono); font-size: 11px; fill: var(--ink-soft); }
+.rfig .chart .t-ink { fill: var(--ink); }
+.rfig .chart .t-small { font-size: 10px; }
+.rfig .chart .t-head { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.rfig .chart .lbl-ctx { fill: var(--accent); }
+.rfig .chart .lbl-orc { fill: var(--oracle); }
+.rfig .chart .lbl-warn { fill: var(--warn); }
+.rfig .chart .box { fill: var(--surface-sunk); stroke: var(--rule); }
+.rfig .chart .box-ctx { fill: var(--accent-wash); stroke: var(--accent); }
+.rfig .chart .box-orc { fill: var(--oracle-wash); stroke: var(--oracle); }
+.rfig .chart .box-q { fill: none; stroke: var(--ink-faint); stroke-dasharray: 4 3; }
+.rfig .chart .frame { fill: none; stroke: var(--ink-faint); stroke-dasharray: 5 4; }
+.rfig .chart .arrow { stroke: var(--ink-soft); stroke-width: 1.5; fill: none; }
+.rfig .chart .ah { fill: var(--ink-soft); }
+.rfig .chart .g-line { stroke: var(--accent); stroke-width: 2.4; }
+.rfig .chart .g-ah { fill: var(--accent); }
+.rfig .chart .mask-band { fill: var(--warn-wash); }
+.rfig .chart .mask { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.rfig .chart .x { stroke: var(--warn); stroke-width: 2.2; }
+.rfig .rflow text { font-family: var(--f-body); font-size: 11.5px; fill: var(--ink); }
+.rfig .rflow .hd { font-size: 12px; font-weight: 700; fill: var(--ink-soft); letter-spacing: 0.08em; }
+.rfig .rflow .tag { font-family: var(--f-mono); font-weight: 700; font-size: 12px; }
+.rfig .rflow .prob { fill: var(--warn-wash); stroke: var(--warn); }
+.rfig .rflow .sol { fill: var(--accent-wash); stroke: var(--accent); }
+.rfig .rflow .note { font-size: 10.5px; fill: var(--ink-soft); }
+.rfig .rflow .arrow { stroke: var(--ink-soft); stroke-width: 1.5; fill: none; }
+.rfig .rflow .ah { fill: var(--ink-soft); }
+.rfig .plot text { font-family: var(--f-mono); font-size: 10.5px; fill: var(--ink-faint); }
+.rfig .plot .ax { font-family: var(--f-body); font-size: 11.5px; fill: var(--ink-soft); }
+.rfig .plot .ttl { font-family: var(--f-body); font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.rfig .plot .cat { font-family: var(--f-body); font-size: 11.5px; fill: var(--ink); }
+.rfig .plot .val { fill: var(--ink-soft); font-size: 10px; }
+.rfig .plot .key { font-family: var(--f-body); font-size: 11.5px; fill: var(--ink-soft); }
+.rfig .plot .grid { stroke: var(--rule-soft); stroke-width: 1; }
+.rfig .plot .zero { stroke: var(--ink-faint); stroke-width: 1; }
+.rfig .plot .ref { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 4 3; }
+.rfig .plot .better { fill: var(--accent); }
+.rfig .plot .worse { fill: var(--warn); }
+.rfig .plot .ci { stroke: var(--ink); stroke-width: 1.2; }
+.rfig .diagram text { font-family: var(--f-body); }
+.rfig .diagram .d-key { font-size: 12px; fill: var(--ink-soft); }
+.rfig .diagram .d-title { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.rfig .diagram .d-lab { font-size: 11px; fill: var(--ink-faint); }
+.rfig .diagram .d-lab-move { fill: var(--ink-soft); font-weight: 700; }
+.rfig .diagram .d-verdict { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.rfig .diagram .d-verdict-sub { font-size: 11.5px; fill: var(--ink-soft); }
+.rfig .diagram .d-sep { stroke: var(--rule-soft); stroke-width: 1; }
+.rfig .diagram .d-truth { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.rfig .diagram .d-need { stroke: var(--ink-faint); stroke-width: 2; }
+.rfig .diagram .d-move { stroke: var(--s1); stroke-width: 2.5; }
+.rfig .diagram .d-ah-need { fill: var(--ink-faint); }
+.rfig .diagram .d-ah-move { fill: var(--s1); }
+.rfig .diagram .d-guide { stroke: var(--rule); stroke-width: 1; }
+.rfig .diagram .d-none { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 2; }
+.rfig .diagram .d-attn { fill: var(--s1); stroke: var(--surface); stroke-width: 2; }
+.rfig .plot .lb { fill: none; stroke: var(--ink-faint); stroke-width: 2; }
+.rfig .plot .lp { fill: none; stroke: var(--accent); stroke-width: 2; }
+.rfig .plot .db { fill: var(--surface); stroke: var(--ink-faint); stroke-width: 2; }
+.rfig .plot .dp { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.rfig .plot .rb { fill: var(--ink-faint); font-size: 10px; }
+.rfig .plot .rp { fill: var(--accent); font-size: 10px; }
+.rfig .plot .bb { fill: var(--ink-faint); }
+.rfig .plot .bp { fill: var(--accent); }
+</style>
+
+
+<style>
+.chart text { font-family: var(--f-mono); font-size: 11px; fill: var(--ink-soft); }
+.chart .axis-line { stroke: var(--rule); stroke-width: 1; }
+.chart .grid { stroke: var(--rule-soft); stroke-width: 1; }
+.chart .zero { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 4 3; }
+.chart .s-ctx { stroke: var(--accent); fill: none; stroke-width: 2; }
+.chart .s-ctxrv { stroke: var(--accent); fill: none; stroke-width: 2; stroke-dasharray: 5 4; }
+.chart .s-orc { stroke: var(--oracle); fill: none; stroke-width: 2; }
+.chart .s-orcrv { stroke: var(--oracle); fill: none; stroke-width: 2; stroke-dasharray: 5 4; }
+.chart .d-ctx { fill: var(--accent); } .chart .d-orc { fill: var(--oracle); }
+.chart .d-ref { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.chart .lbl-ctx { fill: var(--accent); } .chart .lbl-orc { fill: var(--oracle); }
+math[display="block"].eq { display: block math; text-align: center; }
+li math[display="block"].eq { margin: 12px 0; }
+td.wrap, th.wrap { text-align: left; white-space: normal; min-width: 14rem; }
+tr.neg td { color: var(--warn); }
+ul.tight, ol.tight { padding-left: 1.4em; margin: 0 0 1.15em; } ul.tight li, ol.tight li { margin-bottom: 0.35em; }
+
+.chart .bar-ctx { fill: var(--accent); } .chart .bar-orc { fill: var(--oracle); }
+.chart .bar-rnd { fill: var(--ink-faint); } .chart .bar-soft { fill: var(--accent-tint); }
+.chart .t-ink { fill: var(--ink); } .chart .t-big { font-size: 13px; }
+.chart .box { fill: var(--surface-sunk); stroke: var(--rule); }
+.chart .box-ctx { fill: var(--accent-wash); stroke: var(--accent); }
+.chart .box-orc { fill: var(--oracle-wash); stroke: var(--oracle); }
+.chart .box-q { fill: none; stroke: var(--ink-faint); stroke-dasharray: 4 3; }
+.chart .arrow { stroke: var(--ink-soft); stroke-width: 1.5; fill: none; }
+.chart .ah { fill: var(--ink-soft); }
+.flow { display: grid; gap: 0; margin: 28px 0; }
+.flow .step { border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); padding: 14px 18px; }
+.flow .step.done { background: var(--surface-sunk); }
+.flow .step.now { border: 2px solid var(--accent); }
+.flow .step h4 { margin: 0 0 6px; font-size: 1rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.flow .step p { margin: 0; font-size: 0.92rem; line-height: 1.7; }
+.flow .tag { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.flow .tag.done { color: var(--ink-faint); } .flow .tag.now { color: var(--accent); } .flow .tag.next { color: var(--oracle); } .flow .tag.later { color: var(--ink-faint); }
+.flow .down { text-align: center; color: var(--ink-faint); font-size: 1.1rem; line-height: 1; padding: 6px 0; }
+.flow .fork { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 10px; }
+.flow .result { margin-top: 6px; font-size: 0.88rem; color: var(--ink-soft); }
+</style>
+
+<style>
+.chart .s-rnd { stroke: var(--ink-faint); fill: none; stroke-width: 2; }
+.chart .s-ink { stroke: var(--ink); fill: none; stroke-width: 2; }
+.chart .s-faint { stroke: var(--ink-faint); fill: none; stroke-width: 1.5; }
+.chart .band-ctx { fill: var(--accent-wash); stroke: none; }
+.chart .band-orc { fill: var(--oracle-wash); stroke: none; }
+.chart .d-rnd { fill: var(--ink-faint); } .chart .d-ink { fill: var(--ink); }
+.chart .t-small { font-size: 10px; }
+.chart .patch { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.algo { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 18px 22px 8px; margin: 28px 0; }
+.algo h4 { margin: 0 0 10px; font-size: 0.95rem; }
+.algo ol { margin: 0 0 10px; padding-left: 1.4em; font-size: 0.93rem; line-height: 1.75; }
+.vs { display: grid; grid-template-columns: 9rem 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; margin: 24px 0; }
+.vs > div { background: var(--surface); padding: 10px 14px; font-size: 0.88rem; line-height: 1.65; }
+.vs > div.k { font-weight: 700; background: var(--surface-sunk); }
+</style>
+
+</head>
+<body>
+<div class="page">
+<style>
+.legend-st { font-size: 0.85rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 10px 0 6px; }
+.st { font-family: var(--f-mono); font-size: 0.7rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; margin-right: 6px; white-space: nowrap; }
+.st.ok { color: var(--accent); } .st.ana { color: var(--ink-soft); } .st.run { color: var(--oracle); } .st.tbd { color: var(--ink-faint); border-style: dashed; }
+.cond-note, .note-p { font-size: 0.85rem; color: var(--ink-soft); }
+.pt, .ex { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 16px 2px; margin: 14px 0; background: var(--surface); }
+.ex { background: var(--surface-sunk); }
+.pt-h, .ex-h { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; color: var(--ink-faint); margin: 0 0 6px; }
+.ex-sub { font-weight: 700; font-size: 0.85rem; margin: 6px 0 2px; }
+.blank-fig { min-height: 130px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--ink-faint); border: 2px dashed var(--rule); border-radius: 4px; padding: 20px; font-size: 0.9rem; }
+.refs { font-size: 0.88rem; padding-left: 2.4em; } .refs li { margin-bottom: 0.3em; }
+a.cite { text-decoration: none; }
+.tbl-todo { color: var(--ink-faint); }
+.def { border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 10px 16px 4px; margin: 14px 0; background: var(--surface); font-size: 0.95rem; }
+.def p { margin: 0 0 0.6em; }
+.def math[display="block"] { margin: 0.8em 0 1em; overflow-x: auto; max-width: 100%; }
+</style>
+<header class="masthead">
+  <div class="prose">
+    <p class="kicker">RAF 論文 · 骨組み · 2026-11-26 · Chronos-2（凍結）</p>
+    <h1><span style="white-space:nowrap">時系列基盤モデルによる</span> <span style="white-space:nowrap">Retrieval-Augmented</span> <span style="white-space:nowrap">Forecasting</span></h1>
+    <p class="subtitle">並列入力による many-shot の文脈内学習と，基盤モデルの attention による事例の選択</p>
+    <p class="standfirst">論文の骨組み．各節に「論点」（その節で言うこと）と「必要な実験」（論点を言うのに要る結果）を書く．本文の文章は後で節ごとに書く．研究の経緯と個々の実験は <a href="raf-note.html">研究ノート</a> と別冊に置く．</p>
+    <div class="legend-st">
+      <span class="st ok">あり</span> 主設定の結果がある
+      <span class="st ana">分析</span> 既存の予測から計算できる
+      <span class="st run">予測</span> 予測を流す必要がある
+      <span class="st tbd">未決定</span> やるかどうかを決めていない
+    </div>
+    <p class="cond-note">主設定：クエリの履歴 512 時点，事例の文脈 512 時点，予測 64 時点，候補 2048 件から K=256 件．ablation と予備分析は ETTh1 の val で取る．旧設定（履歴 2032 時点，事例の文脈 384 時点など）だけにある図は空欄にした．</p>
+  </div>
+</header>
+
+<!-- ============================== Abstract -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">—</span><h2>Abstract</h2></div>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>Retrieval-Augmented Forecasting（RAF）を，凍結した時系列基盤モデルの文脈内学習として扱う．</li>
+      <li>Chronos-2 の group attention を使い，事例を共変量の行として並列に置く．数百件の事例を，クエリの履歴を削らずに渡せる．</li>
+      <li>事例の選択に基盤モデル自身の attention weight を使い，key の前計算で候補の数を文脈長から切り離す．</li>
+      <li>学習なしで，6 つのデータセットの test で MSE がすべて下がる．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 1 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">1</span><h2>Introduction</h2></div>
+    <div class="pt"><p class="pt-h">論点</p><ol class="tight">
+      <li><b>動機</b>：時系列基盤モデルを学習せずに改善したい．モデルは大きくするほど性能が上がり [<a class="cite" href="#r35">35</a>, <a class="cite" href="#r36">36</a>]，そのぶん fine-tuning は重くなる．学習なしの手順は，より大きなモデルに替えてもそのまま使える．</li>
+      <li><b>RAF</b>：過去の窓（事例）を参照して予測する．従来は，融合を学習する方法 [<a class="cite" href="#r8">8</a>–<a class="cite" href="#r12">12</a>] と，学習なしで事例を履歴の前に連結する方法 [<a class="cite" href="#r13">13</a>, <a class="cite" href="#r14">14</a>] がある．</li>
+      <li><b>連結の問題</b>：事例を 1 本の系列に入れるので，(i) 件数が文脈長で決まる（主設定で 12 件まで．事例 1 件 576 時点＋区切り 16 時点，文脈長 8192 時点からの計算値），(ii) 時間軸に継ぎ目ができる，(iii) 事例の未来が予測区間から離れる，(iv) 入力と答えの境目が区切りでしか分からない，(v) 正規化で尺度が混ざる．</li>
+      <li><b>選び方の問題</b>：数百件を渡すとき，履歴が似た窓を類似度で選ぶとランダムに選ぶより悪い（4.3 節）．</li>
+      <li><b>見方</b>：事例を文脈内学習のデモ，クエリの履歴をテスト入力として見る．すると RAF の設計は「デモを何件，どう並べ，どれを選び，どう読ませるか」になる．</li>
+      <li><b>提案</b>：Chronos-2 の time attention と group attention の役割分担に合わせて，渡し方 (A)，読ませ方 (B)，選び方 (C)(D)(E) を決める（図 1）．</li>
+      <li><b>貢献</b>：(1) 数百件の事例を並列の行として凍結した時系列基盤モデルに読ませる many-shot の文脈内学習．(2) 時系列基盤モデル自身の attention weight で事例を選び，key の前計算で候補の数を文脈長から切り離すこと．(3) 発展として，attention weight（qk）だけを使う ICR [<a class="cite" href="#r21">21</a>] や QRHead [<a class="cite" href="#r22">22</a>] と違い，value の状態のずれ（v 前項）も使って選ぶこと．</li>
+      <li><b>結果</b>：6 つのデータセットの test で MSE はすべて下がり，MAE はほとんど下がらない（6.2 節，7.1 節）．</li>
+    </ol></div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body rfig"><svg class="rflow" viewBox="0 0 680 434" role="img" aria-label="問題と解決策"><text class="hd" x="16" y="20">問題</text><text class="hd" x="360" y="20">解決策</text><rect class="prob" x="16" y="34" width="270" height="58" rx="4"/><text class="" x="28" y="52.0" text-anchor="start">連結では，事例をクエリの前につないで</text><text class="" x="28" y="67.0" text-anchor="start">1 本の系列にするため，事例の続きが</text><text class="" x="28" y="82.0" text-anchor="start">ほとんど読まれない</text><line class="arrow" x1="290" y1="63.0" x2="354" y2="63.0"/><path class="ah" d="M358,63.0 L351,59.0 L351,67.0 Z"/><rect class="sol" x="360" y="34" width="304" height="58" rx="4"/><text class="tag lbl" x="372" y="67.0" style="fill:var(--accent)">(A)</text><text class="" x="406" y="59.5" text-anchor="start">事例を共変量の行として並列に置き，</text><text class="" x="406" y="74.5" text-anchor="start">group attention で読ませる</text><rect class="prob" x="16" y="118" width="270" height="58" rx="4"/><text class="" x="28" y="143.5" text-anchor="start">並列で読ませると，直近の予測が</text><text class="" x="28" y="158.5" text-anchor="start">事例に引っぱられて悪くなる</text><line class="arrow" x1="290" y1="147.0" x2="354" y2="147.0"/><path class="ah" d="M358,147.0 L351,143.0 L351,151.0 Z"/><rect class="sol" x="360" y="118" width="304" height="58" rx="4"/><text class="tag lbl" x="372" y="151.0" style="fill:var(--accent)">(B)</text><text class="" x="406" y="143.5" text-anchor="start">最初の予測パッチ P1 の列だけ，</text><text class="" x="406" y="158.5" text-anchor="start">クエリから事例を隠す</text><path class="arrow" d="M400,92 L400,105.0 L151.0,105.0 L151.0,113"/><path class="ah" d="M151.0,117 L147.0,110 L155.0,110 Z"/><text class="note" x="408" y="109.0">副作用</text><rect class="prob" x="16" y="202" width="270" height="58" rx="4"/><text class="" x="28" y="227.5" text-anchor="start">履歴が似た窓を類似度で選ぶと，</text><text class="" x="28" y="242.5" text-anchor="start">ランダムに選ぶより悪くなる</text><line class="arrow" x1="290" y1="231.0" x2="354" y2="231.0"/><path class="ah" d="M358,231.0 L351,227.0 L351,235.0 Z"/><rect class="sol" x="360" y="202" width="304" height="58" rx="4"/><text class="tag lbl" x="372" y="235.0" style="fill:var(--accent)">(C)</text><text class="" x="406" y="227.5" text-anchor="start">予測対象に近い事例を重く読むヘッドの</text><text class="" x="406" y="242.5" text-anchor="start">attention weight で選ぶ</text><text class="note" x="16" y="193.0">別の問題</text><rect class="prob" x="16" y="286" width="270" height="58" rx="4"/><text class="" x="28" y="304.0" text-anchor="start">重みを正確に取るには候補を全部</text><text class="" x="28" y="319.0" text-anchor="start">まとめて通す必要があり，候補を</text><text class="" x="28" y="334.0" text-anchor="start">増やせない</text><line class="arrow" x1="290" y1="315.0" x2="354" y2="315.0"/><path class="ah" d="M358,315.0 L351,311.0 L351,319.0 Z"/><rect class="sol" x="360" y="286" width="304" height="58" rx="4"/><text class="tag lbl" x="372" y="319.0" style="fill:var(--accent)">(D)</text><text class="" x="406" y="311.5" text-anchor="start">候補ごとに key を前計算し，</text><text class="" x="406" y="326.5" text-anchor="start">候補 2048 件から 256 件を選ぶ</text><path class="arrow" d="M400,260 L400,273.0 L151.0,273.0 L151.0,281"/><path class="ah" d="M151.0,285 L147.0,278 L155.0,278 Z"/><text class="note" x="408" y="277.0">副作用</text><text class="note" x="16" y="361.0">残る問題</text><rect class="prob" x="16" y="370" width="270" height="58" rx="4"/><text class="" x="28" y="388.0" text-anchor="start">attention weight は読む量だけで，</text><text class="" x="28" y="403.0" text-anchor="start">読んだ事例が出力をどう動かすかを</text><text class="" x="28" y="418.0" text-anchor="start">見ない</text><line class="arrow" x1="290" y1="399.0" x2="354" y2="399.0"/><path class="ah" d="M358,399.0 L351,395.0 L351,403.0 Z"/><rect class="sol" x="360" y="370" width="304" height="58" rx="4"/><text class="tag lbl" x="372" y="403.0" style="fill:var(--accent)">(E)</text><text class="" x="406" y="395.5" text-anchor="start">attention weight を v 前項で割り，</text><text class="" x="406" y="410.5" text-anchor="start">状態のずれが小さい事例を選ぶ</text></svg></div>
+      <div class="plate-cap"><b>図 1．問題と解決策</b>連結は従来の方法で，どの解決策もモデルを学習しない．(A) は事例の渡し方，(B) は読ませ方，(C)〜(E) は選び方である．(C)〜(E) はどれも，事例を選ぶのに基盤モデル自身の attention を使う．</div>
+    </div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 図 1（概念図）．</li>
+      <li>結果の要約は 6.2 節の表 2 による．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 2 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">2</span><h2>Related Work</h2></div>
+    <h3>2.1 Retrieval-Augmented Forecasting</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>融合を学習する RAF [<a class="cite" href="#r8">8</a>–<a class="cite" href="#r12">12</a>]．事例の重み付けや融合の層を学習する．</li>
+      <li>学習なしの RAF．事例を履歴の前に連結する [<a class="cite" href="#r13">13</a>, <a class="cite" href="#r14">14</a>]．Align-RAG [<a class="cite" href="#r14">14</a>] は Chronos-2 で連結に振幅と位相の整合を加える（最も近い先行研究）．</li>
+      <li>関連：analog ensemble [<a class="cite" href="#r30">30</a>]，近い過去の誤差で予測を後から補正する方法 [<a class="cite" href="#r28">28</a>, <a class="cite" href="#r29">29</a>]．検索の効き目は窓に入らない情報で決まるという報告 [<a class="cite" href="#r27">27</a>]．</li>
+      <li>この研究との違い：学習しない，連結ではなく並列の行で数百件を渡す，基盤モデル自身の attention で選ぶ．</li>
+    </ul></div>
+    <h3>2.2 文脈内学習と many-shot</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>LLM の文脈内学習 [<a class="cite" href="#r1">1</a>–<a class="cite" href="#r4">4</a>] と，RAG を雑音のある文脈内学習として見る見方 [<a class="cite" href="#r6">6</a>]，カーネル回帰として見る見方 [<a class="cite" href="#r31">31</a>]．</li>
+      <li>時系列の文脈内学習 [<a class="cite" href="#r7">7</a>, <a class="cite" href="#r13">13</a>]．</li>
+      <li>many-shot では件数が多いほど選び方の差が小さくなる [<a class="cite" href="#r23">23</a>, <a class="cite" href="#r24">24</a>]．デモを並列のグループで 1,000 件まで渡す方法 [<a class="cite" href="#r25">25</a>]．</li>
+      <li>Chronos-2 の group attention の重み付けを分解した研究 [<a class="cite" href="#r26">26</a>]．事例の件数は扱っていない．</li>
+      <li>この研究との違い：時系列基盤モデルで，並列の行による many-shot を行う．</li>
+    </ul></div>
+    <h3>2.3 attention による文書・デモの選択</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>読み手の attention を検索器の教師に使う [<a class="cite" href="#r19">19</a>]．LLM の attention weight で文書を並べ替える [<a class="cite" href="#r21">21</a>]．選んだヘッドの attention weight で文書を選ぶ [<a class="cite" href="#r22">22</a>]．勾配でデモを選ぶ [<a class="cite" href="#r5">5</a>]．</li>
+      <li>[<a class="cite" href="#r21">21</a>, <a class="cite" href="#r22">22</a>] は候補を全部文脈に入れるので，候補の数が文脈長で頭打ちになる．</li>
+      <li>この研究との違い：時系列基盤モデルの group attention に使う．key の前計算で候補の数が文脈長に縛られない．value も使う（(E)）．</li>
+    </ul></div>
+    <h3>2.4 行と列の 2 軸 attention を持つモデル</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>Chronos-2 [<a class="cite" href="#r17">17</a>]，表データの TabPFN [<a class="cite" href="#r32">32</a>]，多変量予測の Crossformer [<a class="cite" href="#r33">33</a>] は，行の中と行どうしを別の attention で混ぜる．</li>
+      <li>Chronos-2 の論文は，group attention を検索拡張に使うことを今後の課題に挙げている [<a class="cite" href="#r17">17</a>]．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li>なし．書誌情報（著者，年，会議）の確認が要る．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 3 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">3</span><h2>準備</h2></div>
+
+    <h3>3.1 問題設定</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>RAF を文脈内学習として見る（図 2）：事例 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D430;</mi><mi>i</mi></msub></mrow></math> がデモ（入力 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D41C;</mi><mi>i</mi></msub></mrow></math>，答え <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D41F;</mi><mi>i</mi></msub></mrow></math>），クエリの履歴 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D431;</mi><mi>t</mi></msub></mrow></math> がテスト入力，予測 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub></mrow></math> が答え，凍結した Chronos-2 が文脈内学習器にあたる．</li>
+      <li>手法は，事例を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>&#x003B8;</mi></msub></mrow></math> にどう入れるか（渡し方）と，どれを選ぶか（選び方）で決まる．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>各チャネルを 1 変量系列 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>y</mi><mi>T</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math> として扱う．起点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> のクエリの履歴と予測対象を</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>&#x02212;</mo><mi>L</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>y</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>L</mi></mrow></msup><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mi>&#x1D432;</mi><mi>t</mi><mrow><mo>&#x0002B;</mo></mrow></msubsup><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>&#x0002B;</mo><mi>H</mi></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>H</mi></mrow></msup></mrow></math>
+      <p>とする．事例は train から 1 時点おきに切り出した長さ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo>&#x0002B;</mo><mi>H</mi></mrow></math> の窓 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D430;</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D41C;</mi><mi>i</mi></msub><mo>&#x0002C;</mo><msub><mi>&#x1D41F;</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math> で，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D41C;</mi><mi>i</mi></msub><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>S</mi></mrow></msup></mrow></math> を文脈，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D41F;</mi><mi>i</mi></msub><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>H</mi></mrow></msup></mrow></math> を続きと呼ぶ．その集合を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D49F;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><msub><mi>&#x1D430;</mi><mi>i</mi></msub><msubsup><mo stretchy="false">&#x0007D;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>N</mi></mrow></msubsup></mrow></math> とする．起点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> で使えるのは，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> より <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math> 時点以上前に終わる窓 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49F;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><msub><mi>&#x1D430;</mi><mi>i</mi></msub><mo>&#x02208;</mo><mi>&#x1D49F;</mi><mo>&#x02223;</mo><msub><mi>e</mi><mi>i</mi></msub><mo>&#x02264;</mo><mi>t</mi><mo>&#x02212;</mo><mi>G</mi><mo stretchy="false">&#x0007D;</mo></mrow></math> だけである（<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow></math> は窓の最後の時点）．</p>
+      <p>参照予測は，使える窓から <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> 件の事例を選び，凍結した基盤モデル <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>&#x003B8;</mi></msub></mrow></math> に読ませる：</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub><mo>&#x0003D;</mo><msub><mi>F</mi><mi>&#x003B8;</mi></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mi>;</mi><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo>&#x02282;</mo><msub><mi>&#x1D49F;</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mspace width="1em" /><mo stretchy="false">&#x0007C;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="false">&#x0007C;</mo><mo>&#x0003D;</mo><mi>K</mi></mrow></math>
+      <p><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B8;</mi></mrow></math> は更新しない．参照なしは <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>&#x003B8;</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mi>;</mi><mo>&#x02205;</mo><mo stretchy="false">&#x00029;</mo></mrow></math> である．主設定は <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>&#x0003D;</mo><mi>S</mi><mo>&#x0003D;</mo><mn>512</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>H</mi><mo>&#x0003D;</mo><mn>64</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi><mo>&#x0003D;</mo><mn>96</mn></mrow></math>．</p>
+    </div>
+  </div>
+  <div class="wide"><div class="plate"><div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 300" role="img" aria-label="LLM の文脈内学習と RAF の対応">
+<text class="t-ink" x="20" y="24">LLM の文脈内学習</text>
+<rect class="box-ctx" x="20" y="38" width="62" height="30" rx="3"/><text x="51" y="58" text-anchor="middle">入力 1</text>
+<rect class="box-orc" x="84" y="38" width="62" height="30" rx="3"/><text x="115" y="58" text-anchor="middle">答え 1</text>
+<rect class="box-ctx" x="160" y="38" width="62" height="30" rx="3"/><text x="191" y="58" text-anchor="middle">入力 2</text>
+<rect class="box-orc" x="224" y="38" width="62" height="30" rx="3"/><text x="255" y="58" text-anchor="middle">答え 2</text>
+<rect class="box-ctx" x="300" y="38" width="62" height="30" rx="3"/><text x="331" y="58" text-anchor="middle">入力 3</text>
+<rect class="box-orc" x="364" y="38" width="62" height="30" rx="3"/><text x="395" y="58" text-anchor="middle">答え 3</text>
+<rect class="box-q" x="440" y="38" width="62" height="30" rx="3"/><text class="t-ink" x="471" y="58" text-anchor="middle">テスト</text>
+<rect class="box-q" x="504" y="38" width="62" height="30" rx="3"/><text x="535" y="58" text-anchor="middle">?</text>
+<text x="20" y="90" font-size="10">デモ（入力と答えの組）を並べ，最後のテストの答えを凍結したモデルが出す</text>
+<text class="t-ink" x="20" y="128">RAF を文脈内学習として見る（この研究）</text>
+<text class="t-ink" x="110" y="164" text-anchor="end">事例 1</text>
+<polyline class="s-ctx" points="124.0,152.4 129.0,150.0 134.0,148.9 139.0,149.4 144.0,145.7 149.0,145.7 154.0,146.9 159.0,146.1 164.0,147.4 169.0,149.0 174.0,151.2 179.0,152.7 184.0,156.6 189.0,158.2 194.0,160.7 199.0,161.3 204.0,163.5 209.0,165.0 214.0,166.1 219.0,165.4 224.0,164.5 229.0,163.8 234.0,160.5 239.0,159.2 244.0,161.8 249.0,159.0 254.0,155.2 259.0,154.1 264.0,152.3 269.0,151.8 274.0,149.5 279.0,153.8 284.0,154.0 289.0,152.6 294.0,156.2 299.0,158.3 304.0,162.1 309.0,165.7 314.0,165.7 319.0,167.7 324.0,170.8 329.0,171.2 334.0,171.0 339.0,172.0 344.0,170.4"/>
+<polyline class="s-orc" points="344.0,170.4 349.0,169.1 354.0,167.8 359.0,166.8 364.0,163.6 369.0,161.4 374.0,160.4 379.0,160.4 384.0,157.5 389.0,158.4 394.0,156.7 399.0,159.6 404.0,158.2 409.0,160.8 414.0,164.2 419.0,165.3"/>
+<text class="t-ink" x="110" y="194" text-anchor="end">事例 2</text>
+<polyline class="s-ctx" points="124.0,179.5 129.0,179.6 134.0,182.0 139.0,183.5 144.0,183.7 149.0,186.5 154.0,187.8 159.0,189.3 164.0,194.2 169.0,193.7 174.0,193.9 179.0,196.6 184.0,197.5 189.0,195.5 194.0,195.3 199.0,193.4 204.0,193.3 209.0,192.8 214.0,189.2 219.0,187.6 224.0,184.3 229.0,183.4 234.0,184.4 239.0,183.1 244.0,180.5 249.0,181.1 254.0,183.5 259.0,184.1 264.0,185.3 269.0,187.3 274.0,188.9 279.0,191.8 284.0,194.3 289.0,196.2 294.0,196.0 299.0,200.8 304.0,198.6 309.0,198.2 314.0,199.3 319.0,196.0 324.0,195.6 329.0,191.9 334.0,191.1 339.0,188.2 344.0,185.7"/>
+<polyline class="s-orc" points="344.0,185.7 349.0,185.1 354.0,185.4 359.0,185.4 364.0,181.3 369.0,183.9 374.0,185.5 379.0,185.9 384.0,188.0 389.0,188.7 394.0,191.9 399.0,194.1 404.0,196.9 409.0,197.3 414.0,200.4 419.0,199.2"/>
+<text class="t-ink" x="110" y="224" text-anchor="end">事例 K</text>
+<polyline class="s-ctx" points="124.0,223.6 129.0,229.0 134.0,231.5 139.0,228.8 144.0,227.0 149.0,231.1 154.0,230.8 159.0,227.5 164.0,227.6 169.0,225.3 174.0,223.1 179.0,219.8 184.0,218.9 189.0,216.2 194.0,215.1 199.0,214.8 204.0,213.6 209.0,214.2 214.0,213.6 219.0,215.9 224.0,217.2 229.0,215.9 234.0,219.7 239.0,221.7 244.0,222.9 249.0,225.8 254.0,226.9 259.0,227.1 264.0,227.8 269.0,229.4 274.0,226.4 279.0,227.0 284.0,226.0 289.0,223.9 294.0,221.2 299.0,216.6 304.0,217.9 309.0,214.4 314.0,215.6 319.0,211.9 324.0,210.2 329.0,211.5 334.0,212.4 339.0,212.3 344.0,213.2"/>
+<polyline class="s-orc" points="344.0,213.2 349.0,214.9 354.0,215.3 359.0,219.4 364.0,222.3 369.0,223.5 374.0,224.8 379.0,225.6 384.0,226.2 389.0,225.9 394.0,227.5 399.0,223.4 404.0,223.5 409.0,222.3 414.0,218.0 419.0,215.1"/>
+<text class="t-ink" x="110" y="254" text-anchor="end">クエリ</text>
+<polyline class="s-ink" points="124.0,251.0 129.0,249.8 134.0,250.1 139.0,245.0 144.0,247.5 149.0,250.4 154.0,251.0 159.0,251.4 164.0,255.1 169.0,254.8 174.0,257.4 179.0,257.1 184.0,258.8 189.0,264.3 194.0,261.5 199.0,263.5 204.0,259.8 209.0,259.8 214.0,257.9 219.0,257.9 224.0,252.3 229.0,249.7 234.0,251.1 239.0,247.2 244.0,246.6 249.0,244.3 254.0,244.8 259.0,240.5 264.0,243.9 269.0,243.7 274.0,243.7 279.0,246.5 284.0,247.7 289.0,250.0 294.0,251.3 299.0,254.2 304.0,254.7 309.0,255.5 314.0,256.2 319.0,255.8 324.0,255.7 329.0,253.4 334.0,253.2 339.0,251.0 344.0,249.5"/>
+<rect class="box-q" x="349" y="238" width="70" height="24" rx="3"/><text x="384.0" y="255" text-anchor="middle">?</text>
+<text class="t-ink" x="110" y="226" text-anchor="end">⋮</text>
+<line x1="346" x2="346" y1="140" y2="272" stroke="var(--ink)" stroke-dasharray="3 3"/>
+<text x="346" y="290" text-anchor="middle" font-size="10">予測の起点</text>
+<text class="t-ink" x="460" y="164">デモ</text><text x="560" y="164">＝ 事例</text>
+<text class="t-ink" x="460" y="192">テストの入力</text><text x="560" y="192">＝ クエリの履歴</text>
+<text class="t-ink" x="460" y="220">答え</text><text x="560" y="220">＝ 予測（?）</text>
+<text class="t-ink" x="460" y="248">モデル</text><text x="560" y="248">＝ 凍結 Chronos-2</text>
+</svg></div><div class="plate-cap"><b>図 2．RAF を文脈内学習として見る</b>事例は文脈（青）と続き（橙）の組で，LLM のデモにあたる．クエリの履歴がテストの入力，? の部分が答え．</div></div></div>
+
+  <div class="prose">
+    <h3>3.2 Chronos-2 の group attention</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>Chronos-2 には 2 種類の attention がある．time attention は 1 本の行の中のトークンを位置つきで混ぜ，group attention は同じ列（同じ時刻）の行どうしを位置も行の順番もなしで混ぜる．group attention は本来，並走する共変量のための仕組みである．</li>
+      <li>提案手法の (A)〜(E) は，group attention の入力（どの行を入れるか），読める行の集合 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo stretchy="false">&#x00029;</mo></mrow></math>，重み <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi></mrow></math> のどれかを使う．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>&#x003B8;</mi></msub></mrow></math> の入力は行の集まり（グループ）<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D42E;</mi><mi>r</mi></msub><mo>&#x0002C;</mo><msub><mi>&#x1D42F;</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo><msubsup><mo stretchy="false">&#x0007D;</mo><mrow><mi>r</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><mrow><mi>R</mi></mrow></msubsup></mrow></math> である．<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D42E;</mi><mi>r</mi></msub></mrow></math> は過去の値（欠測は NaN），<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D42F;</mi><mi>r</mi></msub><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>H</mi></mrow></msup></mrow></math> は既知の未来の値（無い行は欠測 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02205;</mo></mrow></math>）で，行 0 の予測を出力する．参照なしは <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mo>&#x02205;</mo><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007D;</mo></mrow></math> である．</p>
+      <p>各行は自分の過去の値で正規化され，16 時点ごとのパッチに分けられる．1 行のトークン列は，過去のパッチ，REG トークン，未来のパッチ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>p</mi><mrow><mi>H</mi><mo>&#x0002F;</mo><mn>16</mn></mrow></msub></mrow></math> の順に並び，すべての行で予測の起点をそろえる．したがって同じ列は同じ時刻を指す．値がすべて欠測のトークンは attention から外す．12 層のそれぞれで time attention，group attention，FFN をこの順にかける．</p>
+      <p>group attention では，ヘッド <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math> の列 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math> で，行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> が行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>r</mi><mi>&#x02032;</mi></msup></mrow></math> に置く重みと，行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> の出力を次のように書く．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x003B1;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo>&#x0002C;</mo><msup><mi>r</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D42A;</mi><mrow><mi>r</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x000B7;</mo><msubsup><mi>&#x1D424;</mi><mrow><msup><mi>r</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow><mrow><msub><mo>&#x02211;</mo><mrow><msup><mi>r</mi><mi>&#x02033;</mi></msup><mo>&#x02208;</mo><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo stretchy="false">&#x00029;</mo></mrow></msub><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D42A;</mi><mrow><mi>r</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x000B7;</mo><msubsup><mi>&#x1D424;</mi><mrow><msup><mi>r</mi><mi>&#x02033;</mi></msup><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mi>&#x1D428;</mi><mrow><mi>r</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mrow><msup><mi>r</mi><mi>&#x02032;</mi></msup><mo>&#x02208;</mo><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo stretchy="false">&#x00029;</mo></mrow></munder><msubsup><mi>&#x003B1;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo>&#x0002C;</mo><msup><mi>r</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><msubsup><mi>&#x1D42F;</mi><mrow><msup><mi>r</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math>
+      <p><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D42A;</mi><mo>&#x0002C;</mo><mi>&#x1D424;</mi><mo>&#x0002C;</mo><mi>&#x1D42F;</mi></mrow></math> は行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> の列 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math> の状態（layer norm の後）に <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>W</mi><mi>Q</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><msubsup><mi>W</mi><mi>K</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><msubsup><mi>W</mi><mi>V</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math> をかけたもので，Chronos-2 は内積を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mrow><mi>d</mi></mrow></msqrt></mrow></math> で割らない．各ヘッドの出力 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x1D428;</mi><mrow><mi>r</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><msubsup><mi>W</mi><mi>O</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math> の和が残差に足される．<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo stretchy="false">&#x00029;</mo></mrow></math> は列 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math> で行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> が読める行の集合で，Chronos-2 ではグループのすべての行（そのトークンが欠測でないもの）である．予測は，最終層の行 0 の未来のトークンから分位点として出し，中央値を点予測とする．</p>
+    </div>
+
+    <h3>3.3 従来手法：連結 RAF</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>学習なしの従来の RAF [<a class="cite" href="#r13">13</a>, <a class="cite" href="#r14">14</a>] は，類似度で選んだ事例をクエリの履歴の前につなぎ，1 本の系列としてモデルに入れる．これを比較の基準とする．</li>
+      <li>行が 1 本なので group attention は自分の行しか読まず，事例は time attention だけで読まれる．</li>
+      <li>件数は文脈長で決まる（主設定で <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x02264;</mo><mn>12</mn></mrow></math>）．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p><b>選び方（文脈照合）</b>．<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D41B;</mi></mrow></math> の平均と標準偏差で <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D41A;</mi></mrow></math> を標準化したものを <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>z</mi><mrow><mi>&#x1D41B;</mi></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>&#x1D41A;</mi><mo stretchy="false">&#x00029;</mo></mrow></math> と書き，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi><mo stretchy="false">&#x00028;</mo><mi>&#x1D41A;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>z</mi><mrow><mi>&#x1D41A;</mi></mrow></msub><mo stretchy="false">&#x00028;</mo><mi>&#x1D41A;</mi><mo stretchy="false">&#x00029;</mo></mrow></math> とする．クエリの直近 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math> 時点 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x1D431;</mi><mi>t</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>S</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math> と窓の文脈の距離が近い順に，使える窓すべて <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49F;</mi><mi>t</mi></msub></mrow></math> から <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> 件を選ぶ．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>d</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>i</mi></mrow></msub><mo>&#x0003D;</mo><msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x02016;</mo><mi>z</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D431;</mi><mi>t</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>S</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02212;</mo><mi>z</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D41C;</mi><mi>i</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x02016;</mo></mrow><mn>2</mn></msub><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mi>&#x0211B;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">x</mi></mrow></mrow></msubsup><mo>&#x0003D;</mo><munder><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>i</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49F;</mi><mi>t</mi></msub></mrow></munder><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mo>&#x02212;</mo><msub><mi>d</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>i</mi></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <p>距離の小さい順に <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D430;</mi><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>&#x1D430;</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>K</mi><mo stretchy="false">&#x00029;</mo></mrow></msub></mrow></math> と書く．</p>
+      <p><b>渡し方（連結）</b>．事例の窓（文脈と続き）を，遠い順に，間に欠測 1 パッチ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mo mathvariant="bold">&#x02205;</mo></mrow></mrow></math>（16 時点）を挟んでクエリの履歴の前につなぎ，1 行のグループとして入れる．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D431;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi></mrow></mrow></msubsup><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msub><mi>&#x1D430;</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>K</mi><mo stretchy="false">&#x00029;</mo></mrow></msub><mo>&#x0002C;</mo><mrow><mo mathvariant="bold">&#x02205;</mo></mrow><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>&#x1D430;</mi><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msub><mo>&#x0002C;</mo><mrow><mo mathvariant="bold">&#x02205;</mo></mrow><mo>&#x0002C;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x02208;</mo><msup><mi>&#x0211D;</mi><mrow><mi>K</mi><mo stretchy="false">&#x00028;</mo><mi>S</mi><mo>&#x0002B;</mo><mi>H</mi><mo>&#x0002B;</mo><mn>16</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>L</mi></mrow></msup><mo>&#x0002C;</mo><mspace width="2em" /><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub><mo>&#x0003D;</mo><msub><mi>F</mi><mi>&#x003B8;</mi></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D431;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi></mrow></mrow></msubsup><mo>&#x0002C;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <p>入力の長さは Chronos-2 の文脈長 8192 時点以下なので，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo stretchy="false">&#x00028;</mo><mi>S</mi><mo>&#x0002B;</mo><mi>H</mi><mo>&#x0002B;</mo><mn>16</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>L</mi><mo>&#x02264;</mo><mn>8192</mn></mrow></math> となり，主設定では <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x02264;</mo><mn>12</mn></mrow></math>．比較には <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x0003D;</mo><mn>10</mn></mrow></math> を使う．</p>
+    </div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st run">予測</span> 連結 RAF（<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x0003D;</mo><mn>10</mn></mrow></math>，全窓から文脈照合），6 データの test（6.2 節）．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 4 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">4</span><h2>予備分析</h2></div>
+    <p class="note-p">3 つの観察を示し，それぞれが 5 章の (A)，(B)，(C) の動機になる．すべて ETTh1 の val．この章は本文を書くときに 5 章や 6.3 節へ移すことがある．</p>
+
+    <h3>4.1 連結では事例の続きがほとんど読まれない</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>クエリ自身の文脈と予測対象を事例として渡しても（診断），連結（3.3 節）の MSE は並列（5.1 節）より大きい．</li>
+      <li>続きが予測対象に近い事例（未来＝未来照合）や文脈照合でも，連結は並列より悪い．</li>
+      <li>→ 連結では，事例の続きが予測に届きにくい．(A) の動機．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：並列と連結の MSE（クエリ＋未来，未来＝未来照合，文脈照合，K=8）．主設定で取り直す．</div><div class="plate-cap"><b>図 3．並列と連結の MSE（ETTh1，val）</b>旧設定（履歴 2032 時点，事例の文脈 96 時点）の図は研究ノートにある．</div></div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st run">予測</span> 並列と連結 × {クエリ＋未来，未来＝未来照合，文脈照合}，K=8，主設定．連結は 1 本の推論が軽い．並列の未来＝未来照合と文脈照合は K=256 の既存結果とは K が違う．</li>
+    </ul></div>
+
+    <h3>4.2 並列で読ませると，最初の予測パッチが悪くなる</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>事例を読むと，最初の予測パッチ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math>（1〜16 時点先）の MSE は参照なしより大きく，17 時点先以降は小さい．</li>
+      <li>原因の切り分け（付録 C）：段差をそろえると悪化は半分ほどになる．事例を時間方向にずらしても消えない．</li>
+      <li>連結でも起きるかは確かめていない．</li>
+      <li>→ (B) の動機．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：何時間先かごとの MSE（参照なし，参照あり．P1 を隠さない）．主設定で取り直す．</div><div class="plate-cap"><b>図 4．何時間先かごとの MSE（ETTh1，val）</b>旧設定（履歴 2032 時点，事例の文脈 384 時点，ランダム 128 件）の図は研究ノートにある．</div></div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st run">予測</span> 並列，P1 を隠さない，主設定（ランダムと提案の選び方）．6.3 節 (B) と同じ実行を使う．</li>
+      <li><span class="st ana">分析</span> 何時間先かごとの MSE は，上の予測と参照なしの予測から計算する．</li>
+      <li><span class="st ana">分析</span> 連結でも起きるか（任意）：4.1 節の連結の予測から計算する．</li>
+    </ul></div>
+
+    <h3>4.3 類似度で選ぶと，ランダムに選ぶより悪くなる</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>選び方の余地は大きい：続きが予測対象に近い事例を同じ候補から選ぶと（診断），MSE は大きく下がる．</li>
+      <li>しかし文脈照合 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x0211B;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">x</mi></mrow></mrow></msubsup></mrow></math>（3.3 節）で選ぶと，MSE はランダムより大きい．選んだ事例の続きはランダムより予測対象に近い．</li>
+      <li>理由 1：文脈から作った距離は，モデルがすでに使った情報しか持たず，予測の外れと相関しない．</li>
+      <li>理由 2：文脈が似た事例ほど，モデルはその続きを強く写す．</li>
+      <li>→ 事例が良いかどうかは，予測対象への近さだけでは決まらず，モデルがその事例をどう読むかで決まる．(C) の動機．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 160" role="img" aria-label="類似度で選ぶ場合とランダム，予測対象で選ぶ場合の MSE の変化">
+<line class="zero" x1="230" x2="230" y1="10" y2="118"/>
+<text x="230" y="134" text-anchor="middle">0</text>
+<line class="grid" x1="330" x2="330" y1="10" y2="118"/>
+<text x="330" y="134" text-anchor="middle">−5%</text>
+<line class="grid" x1="430" x2="430" y1="10" y2="118"/>
+<text x="430" y="134" text-anchor="middle">−10%</text>
+<line class="grid" x1="530" x2="530" y1="10" y2="118"/>
+<text x="530" y="134" text-anchor="middle">−15%</text>
+<line class="grid" x1="630" x2="630" y1="10" y2="118"/>
+<text x="630" y="134" text-anchor="middle">−20%</text>
+<text x="430" y="154" text-anchor="middle">参照なしの MSE からの変化</text>
+<text class="t-ink" x="220" y="31" text-anchor="end">ランダム</text>
+<rect class="bar-rnd" x="230" y="17" width="95.4" height="20" rx="2"><title>ランダム：−4.77%</title></rect>
+<text class="t-ink" x="331.4" y="31">−4.8%</text>
+<text class="t-ink" x="220" y="65" text-anchor="end">文脈照合</text>
+<rect class="bar-soft" x="230" y="51" width="35.4" height="20" rx="2"><title>文脈照合：−1.77%</title></rect>
+<text class="t-ink" x="271.4" y="65">−1.8%</text>
+<text class="t-ink" x="220" y="99" text-anchor="end">予測対象で選ぶ（手法ではない）</text>
+<rect class="bar-orc" x="230" y="85" width="380.4" height="20" rx="2"><title>予測対象で選ぶ：−19.02%</title></rect>
+<text class="t-ink" x="616.4" y="99">−19.0%</text>
+</svg></div>
+      <div class="plate-cap"><b>図 5．選び方の余地と類似度で選ぶ場合（ETTh1，val）</b>どれも (A) の並列で (B) 最初の予測パッチを隠し，クエリごとにランダムな同じ候補 2048 件から 256 件を選ぶ．履歴 512 時点，事例の文脈 512 時点．文脈照合はクエリの直近 512 時点と候補の文脈の距離（それぞれの文脈で標準化した L2）が近い順，予測対象で選ぶは候補の続きが予測対象に近い順．文脈照合とランダムの差は +3.0 pt（ブートストラップの標準誤差 ±1.0）．選んだ事例の続きと予測対象の RMSE（それぞれの文脈で標準化）はランダム 1.59，文脈照合 1.34，予測対象で選ぶ 0.97．MAE の変化はランダム −0.6%，文脈照合 +1.3%，予測対象で選ぶ −9.0%．参照なしの val MSE は 0.5383．以前の設定での比較は<a href="how-to-select/match-key.html">照合で選ぶ</a> 1 節．値は results/ETTh1_val_select_eval.json と results/ETTh1_val_select_picks.json ．</div>
+    </div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 図 5（ランダム，文脈照合，予測対象で選ぶ．主設定）．</li>
+      <li>条件のずれ：図 5 の文脈照合は候補 2048 件から選んでいて，3.3 節の定義（全窓から選ぶ）とは違う．</li>
+      <li><span class="st run">予測</span> 全窓からの文脈照合，K=256（3.3 節の定義に合わせる場合）．</li>
+      <li><span class="st ana">分析</span> 理由 1 と理由 2 は旧設定の結果しかない．主設定の ランダム・文脈照合・予測対象で選ぶ の予測から計算し直す．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 5 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">5</span><h2>提案手法</h2></div>
+
+    <h3>5.1 (A) 事例を並列の行に置く</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>事例 1 件を，未来まで分かっている共変量の行として 1 本ずつ置く（図 6）．</li>
+      <li>1 章の連結の問題 (i)〜(v) との対応：(i) 行を足すだけで履歴を削らない，(ii) どの行も本物の連続した系列，(iii) 事例の未来がクエリの予測区間と同じ列に置かれ，行に順番が無いのでどの事例も同じ近さ，(iv) モデルの入口の過去と既知の未来の区別がデモの入力と答えの区別になる，(v) 行ごとに正規化する．</li>
+      <li>融合は学習せず，事前学習ずみの group attention に任せる．混ぜ方は列ごと，ヘッドごとにクエリに応じて変わる．設計の対象は，どう混ぜるかから，何を渡すか（(C)〜(E)）とどの列で見せるか（(B)）に移る．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>クエリを行 0，事例を行 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>K</mi></mrow></math> とするグループを作る．事例の行は，文脈をクエリの履歴の最後の <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math> 時点の列に置き（それより前は欠測），続きを既知の未来の値として予測区間の列に置く．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mo>&#x0002C;</mo><mo>&#x02205;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow><mo>&#x0222A;</mo><msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msub><mrow><mo mathvariant="bold">&#x02205;</mo></mrow><mrow><mi>L</mi><mo>&#x02212;</mo><mi>S</mi></mrow></msub><mo>&#x0002C;</mo><msub><mi>&#x1D41C;</mi><mi>j</mi></msub><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002C;</mo><mtext>&#x000A0;</mtext><msub><mi>&#x1D41F;</mi><mi>j</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x0007D;</mo></mrow><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub></mrow></msub><mo>&#x0002C;</mo><mspace width="2em" /><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub><mo>&#x0003D;</mo><msub><mi>F</mi><mi>&#x003B8;</mi></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <p>どの列でもクエリはすべての事例を読む（<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>K</mi><mo stretchy="false">&#x0007D;</mo></mrow></math>）．行の数 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> は文脈長に制約されない．渡し方の定義なので，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x0211B;</mi><mi>t</mi></msub></mrow></math> の選び方は問わない．</p>
+    </div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body">
+        <figure style="margin:0">
+          <svg viewBox="0 0 880 430" role="img" style="max-width:100%;height:auto"
+               aria-label="連結は事例を時間軸に割り込ませ，事例の未来を過去の領域に置く．並列は事例を共変量行として並べ，履歴を保ったまま事例の未来を予測区間の上に置き，group attention が同じ時刻位置の行を混ぜる．"
+               fill="none" stroke="currentColor" font-family="inherit" font-size="12">
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
+                      markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/>
+              </marker>
+              <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5"
+                      markerHeight="5" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)" stroke="none"/>
+              </marker>
+            </defs>
+
+            <line x1="60" y1="404" x2="860" y2="404" marker-end="url(#ar)"/>
+            <line x1="700" y1="24" x2="700" y2="404" stroke-dasharray="3 4" opacity="0.45"/>
+            <text x="700" y="420" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.7">予測の起点</text>
+            <text x="380" y="420" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.7">← 観測ずみ（履歴 512 時点）</text>
+            <text x="790" y="420" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.7">予測 64 時点 →</text>
+
+            <text x="60" y="30" fill="currentColor" stroke="none" font-size="13"
+                  font-weight="700">連結 — 1 行</text>
+            <text x="192" y="30" fill="currentColor" stroke="none" opacity="0.7">
+              instance norm は入力全体に 1 回</text>
+
+            <text x="70" y="66" text-anchor="middle" fill="currentColor" stroke="none" opacity="0.6">…</text>
+            <rect x="86" y="44" width="144" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)"/>
+            <rect x="214" y="44" width="16" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)" stroke-width="1.6"/>
+            <text x="150" y="66" text-anchor="middle" fill="currentColor" stroke="none">事例 3</text>
+            <rect x="234" y="44" width="10" height="34" rx="2" opacity="0.5"/>
+            <rect x="248" y="44" width="144" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)"/>
+            <rect x="376" y="44" width="16" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)" stroke-width="1.6"/>
+            <text x="312" y="66" text-anchor="middle" fill="currentColor" stroke="none">事例 2</text>
+            <rect x="396" y="44" width="10" height="34" rx="2" opacity="0.5"/>
+            <rect x="410" y="44" width="144" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)"/>
+            <rect x="538" y="44" width="16" height="34" rx="2" fill="var(--oracle-tint)" stroke="var(--oracle)" stroke-width="1.6"/>
+            <text x="474" y="66" text-anchor="middle" fill="currentColor" stroke="none">事例 1</text>
+            <rect x="558" y="44" width="10" height="34" rx="2" opacity="0.5"/>
+            <rect x="572" y="44" width="128" height="34" rx="2"
+                  fill="var(--accent-tint)" stroke="var(--accent)"/>
+            <text x="636" y="66" text-anchor="middle" fill="currentColor" stroke="none">クエリ履歴 512</text>
+            <rect x="700" y="44" width="160" height="34" rx="2" stroke-dasharray="4 3"
+                  opacity="0.6"/>
+            <text x="780" y="66" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.7">予測</text>
+
+            <path d="M546 100 L546 84" stroke="var(--oracle)" marker-end="url(#ar)"/>
+            <text x="560" y="112" text-anchor="end" fill="var(--oracle)" stroke="none" font-size="11">
+              事例の未来（太枠）は過去の領域に置かれ，時刻特徴は「直近履歴」と偽る</text>
+            <text x="60" y="136" fill="var(--accent)" stroke="none" font-size="11">
+              事例 1 件（文脈 512＋未来 64）と区切り 16 で入力が 592 時点伸びる（8192 時点に入るのは 12 件まで）．近い事例ほどクエリの近くに置く</text>
+
+
+            <line x1="60" y1="152" x2="860" y2="152" opacity="0.25"/>
+
+            <text x="60" y="182" fill="currentColor" stroke="none" font-size="13"
+                  font-weight="700">並列 — K+1 行</text>
+            <text x="196" y="182" fill="currentColor" stroke="none" opacity="0.7">
+              instance norm は行ごと</text>
+
+            <rect x="60" y="196" width="640" height="30" rx="2"
+                  fill="var(--accent-tint)" stroke="var(--accent)"/>
+            <text x="380" y="216" text-anchor="middle" fill="currentColor" stroke="none">
+              クエリ履歴 512 時点 — 1 時点も削らない</text>
+            <rect x="700" y="196" width="160" height="30" rx="2" stroke-dasharray="4 3"
+                  opacity="0.6"/>
+            <text x="780" y="216" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.7">予測</text>
+            <text x="18" y="216" fill="currentColor" stroke="none" font-size="11">target</text>
+            <rect x="60" y="238" width="640" height="26" rx="2"
+                  fill="var(--oracle-tint)" stroke="var(--oracle)"/>
+            <text x="380" y="256" text-anchor="middle" fill="currentColor" stroke="none"
+                  font-size="11">事例1 文脈 512 時点</text>
+            <rect x="700" y="238" width="160" height="26" rx="2"
+                  fill="var(--oracle-tint)" stroke="var(--oracle)" stroke-width="1.6"/>
+            <text x="780" y="256" text-anchor="middle" fill="currentColor" stroke="none"
+                  font-size="11">事例1 未来 64 時点</text>
+            <text x="18" y="256" fill="currentColor" stroke="none" font-size="11">cov 1</text>
+            <rect x="60" y="276" width="640" height="26" rx="2"
+                  fill="var(--oracle-tint)" stroke="var(--oracle)"/>
+            <text x="380" y="294" text-anchor="middle" fill="currentColor" stroke="none"
+                  font-size="11">事例2 文脈 512 時点</text>
+            <rect x="700" y="276" width="160" height="26" rx="2"
+                  fill="var(--oracle-tint)" stroke="var(--oracle)" stroke-width="1.6"/>
+            <text x="780" y="294" text-anchor="middle" fill="currentColor" stroke="none"
+                  font-size="11">事例2 未来 64 時点</text>
+            <text x="18" y="294" fill="currentColor" stroke="none" font-size="11">cov 2</text>
+
+            <text x="18" y="322" fill="currentColor" stroke="none" font-size="11">cov K</text>
+            <text x="380" y="322" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.5">⋮</text>
+            <text x="640" y="322" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.5">⋮</text>
+            <text x="780" y="322" text-anchor="middle" fill="currentColor" stroke="none"
+                  opacity="0.5">⋮</text>
+
+            <path d="M640 232 L640 208" stroke="var(--accent)" marker-end="url(#ar2)"/>
+            <path d="M640 270 L640 246" stroke="var(--accent)" marker-end="url(#ar2)"/>
+            <path d="M780 270 L780 232" stroke="var(--accent)" marker-end="url(#ar2)"/>
+            <path d="M780 232 L780 208" stroke="var(--accent)" marker-end="url(#ar2)"/>
+            <text x="60" y="348" fill="var(--accent)" stroke="none" font-size="11">
+              ↑ group attention — 同じ時刻位置の行どうしを混ぜる（時間方向の注意とは別軸）</text>
+            <text x="60" y="368" fill="var(--oracle)" stroke="none" font-size="11">
+              事例の未来は，予測しようとしている 64 時点の真上に載る（known future covariate）</text>
+          </svg>
+          <figcaption class="plate-cap" style="border:0;background:none;padding:14px 0 0">
+            <b>図 6．同じ事例・同じ履歴・違う置き場所（主設定）</b>
+            連結は事例を時間軸に割り込ませるので入力が伸び，事例の未来は過去の領域に着地する．
+            並列は行を増やすだけなので履歴は無傷で，事例の未来は予測区間の上に着地する．
+          </figcaption>
+        </figure>
+      </div>
+    </div></div>
+
+  <div class="prose">
+    <h3>5.2 (B) 最初の予測パッチだけ，クエリから事例を隠す</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> の列でだけ，クエリが group attention で読む相手から事例の行を外す．</li>
+      <li>隠すのはモデルの中なので，後ろのパッチは time attention で，事例を読まずに作った <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> を読む．後から <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> を参照なしの予測に差し替える方法とはここが違う．</li>
+      <li>新規性には入れない．提案手法の部品として書く．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>クエリの行が読める行の集合だけを変える．事例の行はどの列でもクエリとほかの事例を読む．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><mo stretchy="false">&#x0007B;</mo><mn>0</mn><mo stretchy="false">&#x0007D;</mo></mtd><mtd columnalign="left"><mi>p</mi><mo>&#x0003D;</mo><msub><mi>p</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="left"><mo stretchy="false">&#x0007B;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>K</mi><mo stretchy="false">&#x0007D;</mo></mtd><mtd columnalign="left"><mi>p</mi><mo>&#x02260;</mo><msub><mi>p</mi><mn>1</mn></msub></mtd></mtr></mtable></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>&#x1D4A9;</mi><mi>p</mi></msub><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>K</mi><mo stretchy="false">&#x0007D;</mo><mspace width="1em" /><mo stretchy="false">&#x00028;</mo><mi>k</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>K</mi><mo stretchy="false">&#x00029;</mo></mrow></math>
+      <p>この <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A9;</mi></mrow></math> で読む <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>&#x003B8;</mi></msub></mrow></math> を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>F</mi><mi>&#x003B8;</mi><mrow><mi>&#x029F5;</mi><msub><mi>p</mi><mn>1</mn></msub></mrow></msubsup></mrow></math> と書く．</p>
+    </div>
+
+    <h3>5.3 (C) 基盤モデル自身の attention weight で選ぶ</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>並列に置くと事例 1 件が 1 行になるので，group attention の重み <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x003B1;</mi><mi>p</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>j</mi><mo stretchy="false">&#x00029;</mo></mrow></math> がそのまま事例ごとの点数になる．</li>
+      <li>全ヘッドの平均では選べない．多くのヘッドは続きが予測対象から遠い事例や振幅の大きい事例を重く読む．</li>
+      <li>そこで，重みと続きの近さの順位相関が高いヘッドを val で 3 本選ぶ．データセットごとに 1 組を決め，(C) と (E) で共通に使う．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>重みを取るには，事例を選ぶ前に候補をグループに入れて通す必要がある．そこでクエリごとに <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49F;</mi><mi>t</mi></msub></mrow></math> から一様に <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math> 件を引いた候補 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D49E;</mi><mi>t</mi></msub><mo>&#x02282;</mo><msub><mi>&#x1D49F;</mi><mi>t</mi></msub></mrow></math> を作り，クエリと合わせて 1 つのグループ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math> として通す（<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> は隠さない）．選択ヘッドの集合を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x0210B;</mi></mrow></math>，未来の列を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4AB;</mi><mi>f</mi></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x0007B;</mo><msub><mi>p</mi><mn>1</mn></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>p</mi><mn>4</mn></msub><mo stretchy="false">&#x0007D;</mo></mrow></math> とし，クエリが候補 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math> に置く重み <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>a</mi><mrow><mi>p</mi><mo>&#x0002C;</mo><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>&#x003B1;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mi>j</mi><mo stretchy="false">&#x00029;</mo></mrow></math>（分母はクエリ自身を含む）を，列で平均して候補の上で和が 1 になるように正規化し，ヘッドで平均する．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mover><mrow><mi>a</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><mfrac><mrow><msub><mo>&#x02211;</mo><mrow><mi>p</mi><mo>&#x02208;</mo><msub><mi>&#x1D4AB;</mi><mi>f</mi></msub></mrow></msub><msubsup><mi>a</mi><mrow><mi>p</mi><mo>&#x0002C;</mo><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow><mrow><msub><mo>&#x02211;</mo><mrow><msup><mi>j</mi><mi>&#x02032;</mi></msup><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></msub><msub><mo>&#x02211;</mo><mrow><mi>p</mi><mo>&#x02208;</mo><msub><mi>&#x1D4AB;</mi><mi>f</mi></msub></mrow></msub><msubsup><mi>a</mi><mrow><mi>p</mi><mo>&#x0002C;</mo><msup><mi>j</mi><mi>&#x02032;</mi></msup></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>s</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mo stretchy="false">&#x0007C;</mo><mi>&#x0210B;</mi><mo stretchy="false">&#x0007C;</mo></mrow></mfrac><munder><mo>&#x02211;</mo><mrow><mi>h</mi><mo>&#x02208;</mo><mi>&#x0210B;</mi></mrow></munder><msubsup><mover><mrow><mi>a</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><munder><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></munder><msub><mi>s</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mrow></math>
+      <p>主設定は <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi><mo>&#x0003D;</mo><mn>2048</mn></mrow></math>，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi><mo>&#x0003D;</mo><mn>256</mn></mrow></math>．予測は選んだ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> 件で <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub><mo>&#x0003D;</mo><msubsup><mi>F</mi><mi>&#x003B8;</mi><mrow><mi>&#x029F5;</mi><msub><mi>p</mi><mn>1</mn></msub></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math> として，もう一度推論する．</p>
+      <p><b>選択ヘッド</b>．val の起点の集合 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D4AF;</mi><mrow><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></mrow></msub></mrow></math>（チャネルごとに 60 本）と，それぞれの候補 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mi>&#x1D49E;</mi><mi>t</mi><mi>&#x02032;</mi></msubsup></mrow></math>（512 件）で，ヘッドごとに重みと続きの近さの Spearman 順位相関を平均し，第 10〜12 層で上位 3 本を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x0210B;</mi></mrow></math> とする．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>&#x003C1;</mi><mi>h</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>&#x1D4AF;</mi><mrow><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></mrow></msub><mo stretchy="false">&#x0007C;</mo></mrow></mfrac><munder><mo>&#x02211;</mo><mrow><mi>t</mi><mo>&#x02208;</mo><msub><mi>&#x1D4AF;</mi><mrow><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></mrow></msub></mrow></munder><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi></mrow><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msubsup><mi>&#x1D49E;</mi><mi>t</mi><mi>&#x02032;</mi></msubsup></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>a</mi></mrow><mo stretchy="true">&#x000AF;</mo></mover><mrow><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><mtext>&#x000A0;</mtext><mo>&#x02212;</mo><msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x02016;</mo><msub><mi>z</mi><mrow><msub><mi>&#x1D41C;</mi><mi>j</mi></msub></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D41F;</mi><mi>j</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x02212;</mo><msub><mi>z</mi><mrow><msubsup><mi>&#x1D431;</mi><mi>t</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>S</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D432;</mi><mi>t</mi><mrow><mo>&#x0002B;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x02016;</mo></mrow><mn>2</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+    </div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 342" role="img" aria-label="ヘッドの重みで事例を選ぶ手順">
+<text class="t-ink" x="20" y="24" font-weight="600">① 候補を全部入れて 1 回読ませる</text>
+<text class="t-ink" x="270" y="24" font-weight="600">② 選択ヘッドの重み</text>
+<text class="t-ink" x="448" y="24" font-weight="600">③ 上位 K 件で予測し直す</text>
+<text x="128.0" y="44" text-anchor="middle" font-size="10">文脈</text><text x="201.0" y="44" text-anchor="middle" font-size="10">予測</text>
+<text class="t-ink" x="72" y="65" text-anchor="end">クエリ</text>
+<rect class="box-q" x="80" y="52" width="96" height="18" rx="2"/>
+<rect class="box-q" x="178" y="52" width="46" height="18" rx="2"/>
+<text x="201.0" y="65" text-anchor="middle" font-size="10">?</text>
+<text class="t-ink" x="72" y="99" text-anchor="end">候補 1</text>
+<rect class="box-ctx" x="80" y="86" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="86" width="46" height="18" rx="2"/>
+<text class="t-ink" x="72" y="125" text-anchor="end">候補 2</text>
+<rect class="box-ctx" x="80" y="112" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="112" width="46" height="18" rx="2"/>
+<text class="t-ink" x="72" y="151" text-anchor="end">候補 3</text>
+<rect class="box-ctx" x="80" y="138" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="138" width="46" height="18" rx="2"/>
+<text class="t-ink" x="72" y="177" text-anchor="end">候補 4</text>
+<rect class="box-ctx" x="80" y="164" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="164" width="46" height="18" rx="2"/>
+<text class="t-ink" x="72" y="203" text-anchor="end">候補 5</text>
+<rect class="box-ctx" x="80" y="190" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="190" width="46" height="18" rx="2"/>
+<text class="t-ink" x="72" y="229" text-anchor="end">候補 6</text>
+<rect class="box-ctx" x="80" y="216" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="178" y="216" width="46" height="18" rx="2"/>
+<text class="t-ink" x="64" y="254" text-anchor="middle">⋮</text><text x="80" y="256" font-size="10">候補 1024 件</text>
+<line x1="201.0" x2="201.0" y1="70" y2="238" stroke="var(--accent)" stroke-width="2.2"/>
+<text class="lbl-ctx" x="201.0" y="272" text-anchor="middle" font-size="10">group attention</text>
+<line x1="230" x2="264" y1="95.0" y2="95.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-orc" x="270" y="89" width="99.0" height="12" rx="2"><title>候補 1：重み 0.9</title></rect>
+<line x1="230" x2="264" y1="121.0" y2="121.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-rnd" x="270" y="115" width="27.5" height="12" rx="2"><title>候補 2：重み 0.25</title></rect>
+<line x1="230" x2="264" y1="147.0" y2="147.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-orc" x="270" y="141" width="77.0" height="12" rx="2"><title>候補 3：重み 0.7</title></rect>
+<line x1="230" x2="264" y1="173.0" y2="173.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-rnd" x="270" y="167" width="16.5" height="12" rx="2"><title>候補 4：重み 0.15</title></rect>
+<line x1="230" x2="264" y1="199.0" y2="199.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-orc" x="270" y="193" width="60.5" height="12" rx="2"><title>候補 5：重み 0.55</title></rect>
+<line x1="230" x2="264" y1="225.0" y2="225.0" stroke="var(--rule)" stroke-dasharray="2 3"/>
+<rect class="bar-rnd" x="270" y="219" width="33.0" height="12" rx="2"><title>候補 6：重み 0.3</title></rect>
+<text x="270" y="256" font-size="10">3 ヘッドの平均（予測の 4 列）</text>
+<text x="558.0" y="44" text-anchor="middle" font-size="10">文脈</text><text x="631.0" y="44" text-anchor="middle" font-size="10">予測</text>
+<text class="t-ink" x="502" y="65" text-anchor="end">クエリ</text>
+<rect class="box-q" x="510" y="52" width="96" height="18" rx="2"/>
+<rect class="box-q" x="608" y="52" width="46" height="18" rx="2"/>
+<text x="631.0" y="65" text-anchor="middle" font-size="10">?</text>
+<text class="t-ink" x="502" y="99" text-anchor="end">候補 1</text>
+<rect class="box-ctx" x="510" y="86" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="608" y="86" width="46" height="18" rx="2"/>
+<text class="t-ink" x="502" y="125" text-anchor="end">候補 3</text>
+<rect class="box-ctx" x="510" y="112" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="608" y="112" width="46" height="18" rx="2"/>
+<text class="t-ink" x="502" y="151" text-anchor="end">候補 5</text>
+<rect class="box-ctx" x="510" y="138" width="96" height="18" rx="2"/>
+<rect class="box-orc" x="608" y="138" width="46" height="18" rx="2"/>
+<line x1="631.0" x2="631.0" y1="70" y2="160" stroke="var(--accent)" stroke-width="2.2"/>
+<text x="581.0" y="177" text-anchor="middle" font-size="10">K 件だけ並列に置く</text>
+<line class="arrow" x1="390" y1="121.0" x2="446" y2="121.0"/><path class="ah" d="M452,121.0 L442,116.0 L442,126.0 Z"/>
+<text x="421.0" y="113.0" text-anchor="middle" font-size="10">上位 K 件</text>
+<rect x="20" y="280" width="640" height="50" rx="4" fill="var(--surface-sunk)" stroke="var(--rule)"/>
+<text class="t-ink" x="34" y="301">ヘッドの決め方：val のクエリで，各ヘッドの重みと続きの予測対象への近さの順位相関を測る．</text>
+<text class="t-ink" x="34" y="319">第 10〜12 層の上位 3 つを選択ヘッドとして使う（ETTh1 は L12H1，L11H10，L10H12）．</text>
+</svg></div>
+      <div class="plate-cap"><b>図 7．ヘッドの重みで事例を選ぶ手順</b>候補は 6 件，K は 3 件だけ描いた．重みは選択ヘッド 3 つのそれぞれで，予測の 4 列の重みを平均してから 3 ヘッドで平均する．1 回目の推論は選ぶためだけに使い，予測は選んだ K 件で 2 回目に行う．</div>
+    </div></div>
+
+  <div class="prose">
+    <h3>5.4 (D) key の前計算</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>(C) の重みは，クエリと候補 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math> 件をまとめて通さないと得られない．候補 2048 件はメモリに載らない．</li>
+      <li>前計算では，候補を 1 件ずつ単独で通して選択ヘッドの key を保存する．クエリごとに <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math> に比例するのは内積だけになる．</li>
+      <li>行どうしの読み合いを切るので重みは近似になる（図 8）．</li>
+      <li>保存する key はモデル自身の key なので，選ぶ空間と読む空間が同じで，検索器を作ることも学習することもない．候補の数は文脈長に縛られない．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>(C) の <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D42A;</mi><mo>&#x0002C;</mo><mi>&#x1D424;</mi></mrow></math> は，前の層で行どうしが読み合った状態から作られるので，グループ全体に依存する．グループ <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x1D4A2;</mi></mrow></math> の中で求めた値を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x000B7;</mo><mspace width="0.167em" /><mo stretchy="false">&#x0007C;</mo><mspace width="0.167em" /><mi>&#x1D4A2;</mi></mrow></math> と書くと，</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D424;</mi><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>&#x1D424;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mspace width="0.167em" /><mo stretchy="true" fence="true" lspace="0.05em" rspace="0.05em">&#x0007C;</mo><mspace width="0.167em" /><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mi>&#x1D42A;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>&#x1D42A;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mspace width="0.167em" /><mo stretchy="true" fence="true" lspace="0.05em" rspace="0.05em">&#x0007C;</mo><mspace width="0.167em" /><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <p>前計算では，各行をその行だけのグループとして通す．候補の key <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math> は <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub></mrow></math> だけで決まるので，データベース全体で 1 回だけ計算して保存する．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>&#x1D424;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mspace width="0.167em" /><mo stretchy="true" fence="true" lspace="0.05em" rspace="0.05em">&#x0007C;</mo><mspace width="0.167em" /><mo stretchy="false">&#x0007B;</mo><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo stretchy="false">&#x0007D;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msubsup><mover><mrow><mi>&#x1D42A;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><mtext>&#x000A0;</mtext><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><msubsup><mi>&#x1D42A;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0002C;</mo><mtext>&#x000A0;</mtext><msubsup><mi>&#x1D424;</mi><mrow><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mspace width="0.167em" /><mo stretchy="true" fence="true" lspace="0.05em" rspace="0.05em">&#x0007C;</mo><mspace width="0.167em" /><mo stretchy="false">&#x0007B;</mo><msub><mi>&#x1D431;</mi><mi>t</mi></msub><mo stretchy="false">&#x0007D;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mover><mrow><mi>a</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>p</mi><mo>&#x0002C;</mo><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><mfrac><mrow><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>&#x1D42A;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x000B7;</mo><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow><mrow><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>&#x1D42A;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x000B7;</mo><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002B;</mo><msub><mo>&#x02211;</mo><mrow><msup><mi>j</mi><mi>&#x02032;</mi></msup><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></msub><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>&#x1D42A;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x000B7;</mo><msubsup><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><msup><mi>j</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></mfrac></mrow></math>
+      <p><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mrow><mi>a</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover></mrow></math> を (C) と同じようにまとめた点数を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mrow><mi>s</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mrow></math> とし，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><msub><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></msub><msub><mover><mrow><mi>s</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mrow></math> とする．</p>
+      <p><b>計算量</b>（クエリ 1 本あたり．<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>n</mi><mi>&#x02113;</mi></msub></mrow></math> は層の数，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi></mrow></math> は 1 行のトークン数，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math> は隠れ次元，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>h</mi></msub></mrow></math> はヘッドの次元）．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>正確な重み</mtext><mi>:</mi><mtext>&#x000A0;</mtext><mi>O</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>n</mi><mi>&#x02113;</mi></msub><mi>M</mi><mi>P</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msup><mi>d</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>M</mi><mi>d</mi><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><mtext>前計算</mtext><mi>:</mi><mtext>&#x000A0;</mtext><mi>O</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>n</mi><mi>&#x02113;</mi></msub><mi>P</mi><msup><mi>d</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>M</mi><mo stretchy="false">&#x0007C;</mo><mi>&#x0210B;</mi><mo stretchy="false">&#x0007C;</mo><mo stretchy="false">&#x0007C;</mo><msub><mi>&#x1D4AB;</mi><mi>f</mi></msub><mo stretchy="false">&#x0007C;</mo><msub><mi>d</mi><mi>h</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+      <p>前計算には，ほかにデータベースに 1 回 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>N</mi><msub><mi>n</mi><mi>&#x02113;</mi></msub><mi>P</mi><msup><mi>d</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math> かかる．予測はどちらも <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>n</mi><mi>&#x02113;</mi></msub><mi>K</mi><mi>P</mi><mo stretchy="false">&#x00028;</mo><msup><mi>d</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>K</mi><mi>d</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>．</p>
+    </div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 436" role="img" aria-label="正確な重みと前計算した重みの求め方">
+<text class="t-ink" x="20" y="20" text-anchor="start" font-weight="600">正確な重み：クエリと候補をまとめて通す（クエリごと）</text>
+<text class="t-ink" x="225.0" y="42" text-anchor="middle">第 1〜10 層</text>
+<text class="t-ink" x="370.0" y="42" text-anchor="middle">第 11・12 層</text>
+<text class="t-ink" x="100" y="66" text-anchor="end">クエリ</text>
+<rect class="box" x="110" y="52" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="52" y2="72"/>
+<text class="t-ink" x="100" y="92" text-anchor="end">候補</text>
+<rect class="box" x="110" y="78" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="78" y2="98"/>
+<text class="t-ink" x="100" y="118" text-anchor="end">候補</text>
+<rect class="box" x="110" y="104" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="104" y2="124"/>
+<text class="t-ink" x="100" y="144" text-anchor="end">候補</text>
+<rect class="box" x="110" y="130" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="130" y2="150"/>
+<line class="s-ctx" x1="140" x2="140" y1="73" y2="77" style="stroke-width:2"/>
+<line class="s-ctx" x1="140" x2="140" y1="99" y2="103" style="stroke-width:2"/>
+<line class="s-ctx" x1="140" x2="140" y1="125" y2="129" style="stroke-width:2"/>
+<line class="s-ctx" x1="185" x2="185" y1="73" y2="77" style="stroke-width:2"/>
+<line class="s-ctx" x1="185" x2="185" y1="99" y2="103" style="stroke-width:2"/>
+<line class="s-ctx" x1="185" x2="185" y1="125" y2="129" style="stroke-width:2"/>
+<line class="s-ctx" x1="230" x2="230" y1="73" y2="77" style="stroke-width:2"/>
+<line class="s-ctx" x1="230" x2="230" y1="99" y2="103" style="stroke-width:2"/>
+<line class="s-ctx" x1="230" x2="230" y1="125" y2="129" style="stroke-width:2"/>
+<line class="s-ctx" x1="275" x2="275" y1="73" y2="77" style="stroke-width:2"/>
+<line class="s-ctx" x1="275" x2="275" y1="99" y2="103" style="stroke-width:2"/>
+<line class="s-ctx" x1="275" x2="275" y1="125" y2="129" style="stroke-width:2"/>
+<line class="s-ctx" x1="320" x2="320" y1="73" y2="77" style="stroke-width:2"/>
+<line class="s-ctx" x1="320" x2="320" y1="99" y2="103" style="stroke-width:2"/>
+<line class="s-ctx" x1="320" x2="320" y1="125" y2="129" style="stroke-width:2"/>
+<text class="lbl-ctx" x="225.0" y="168" text-anchor="middle">前の層で行どうしが読み合う</text>
+<rect class="box-ctx" x="356" y="54" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="66" text-anchor="middle">q</text>
+<rect class="box-orc" x="356" y="80" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="92" text-anchor="middle">k</text>
+<rect class="box-orc" x="356" y="106" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="118" text-anchor="middle">k</text>
+<rect class="box-orc" x="356" y="132" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="144" text-anchor="middle">k</text>
+<path class="arrow" d="M386,62.0 C404,62.0 404,88.0 386,88.0" style="stroke-width:1"/>
+<path class="arrow" d="M386,62.0 C412,62.0 412,114.0 386,114.0" style="stroke-width:1"/>
+<path class="arrow" d="M386,62.0 C419,62.0 419,140.0 386,140.0" style="stroke-width:1"/>
+<text class="t-ink" x="430" y="42" text-anchor="start">q·k → softmax</text>
+<text class="t-ink" x="560" y="42" text-anchor="start">重み</text>
+<line class="arrow" x1="430" x2="550" y1="88.0" y2="88.0" style="stroke-width:1"/>
+<line class="arrow" x1="430" x2="550" y1="114.0" y2="114.0" style="stroke-width:1"/>
+<line class="arrow" x1="430" x2="550" y1="140.0" y2="140.0" style="stroke-width:1"/>
+<rect class="bar-ctx" x="560" y="82" width="56" height="12" rx="2"/>
+<rect class="bar-ctx" x="560" y="108" width="16" height="12" rx="2"/>
+<rect class="bar-ctx" x="560" y="134" width="86" height="12" rx="2"/>
+<text class="t-ink" x="430" y="168" text-anchor="start">q と k はモデルの中で出会う</text>
+<text class="t-ink" x="20" y="220" text-anchor="start" font-weight="600">前計算：1 行ずつ単独で通す</text>
+<text class="t-ink" x="225.0" y="242" text-anchor="middle">第 1〜10 層</text>
+<text class="t-ink" x="370.0" y="242" text-anchor="middle">第 11・12 層</text>
+<text class="t-small" x="20" y="262" text-anchor="start" font-size="10">データベースを作るとき 1 回</text>
+<text class="t-ink" x="100" y="284" text-anchor="end">候補</text>
+<rect class="box" x="110" y="270" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="270" y2="290"/>
+<rect class="box-orc" x="356" y="272" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="284" text-anchor="middle">k</text>
+<text class="t-ink" x="100" y="314" text-anchor="end">候補</text>
+<rect class="box" x="110" y="300" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="300" y2="320"/>
+<rect class="box-orc" x="356" y="302" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="314" text-anchor="middle">k</text>
+<text class="t-ink" x="100" y="344" text-anchor="end">候補</text>
+<rect class="box" x="110" y="330" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="330" y2="350"/>
+<rect class="box-orc" x="356" y="332" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="344" text-anchor="middle">k</text>
+<text class="t-ink" x="20" y="372" text-anchor="start" font-size="10">クエリが来たとき</text>
+<text class="t-ink" x="100" y="394" text-anchor="end">クエリ</text>
+<rect class="box" x="110" y="380" width="290" height="20" rx="3"/>
+<line class="grid" x1="340" x2="340" y1="380" y2="400"/>
+<rect class="box-ctx" x="356" y="382" width="28" height="16" rx="2"/>
+<text class="t-ink" x="370" y="394" text-anchor="middle">q</text>
+<text class="t-ink" x="225.0" y="422" text-anchor="middle">行どうしは読み合わない</text>
+<rect class="box-q" x="414" y="262" width="54" height="96" rx="4"/>
+<text class="t-ink" x="441" y="256" text-anchor="middle">保存した key</text>
+<line class="arrow" x1="386" x2="422" y1="280.0" y2="280.0" style="stroke-width:1"/>
+<rect class="box-orc" x="427" y="272" width="28" height="16" rx="2"/>
+<text class="t-ink" x="441" y="284" text-anchor="middle">k</text>
+<line class="arrow" x1="386" x2="422" y1="310.0" y2="310.0" style="stroke-width:1"/>
+<rect class="box-orc" x="427" y="302" width="28" height="16" rx="2"/>
+<text class="t-ink" x="441" y="314" text-anchor="middle">k</text>
+<line class="arrow" x1="386" x2="422" y1="340.0" y2="340.0" style="stroke-width:1"/>
+<rect class="box-orc" x="427" y="332" width="28" height="16" rx="2"/>
+<text class="t-ink" x="441" y="344" text-anchor="middle">k</text>
+<rect class="box-ctx" x="427" y="382" width="28" height="16" rx="2"/>
+<text class="t-ink" x="441" y="394" text-anchor="middle">q</text>
+<line class="arrow" x1="386" x2="425" y1="390.0" y2="390.0" style="stroke-width:1"/>
+<path class="arrow" d="M455,390.0 C498,390.0 498,280.0 455,280.0" style="stroke-width:1"/>
+<path class="arrow" d="M455,390.0 C489,390.0 489,310.0 455,310.0" style="stroke-width:1"/>
+<path class="arrow" d="M455,390.0 C480,390.0 480,340.0 455,340.0" style="stroke-width:1"/>
+<line class="arrow" x1="467" x2="550" y1="280.0" y2="280.0" style="stroke-width:1"/>
+<line class="arrow" x1="467" x2="550" y1="310.0" y2="310.0" style="stroke-width:1"/>
+<line class="arrow" x1="467" x2="550" y1="340.0" y2="340.0" style="stroke-width:1"/>
+<rect class="bar-ctx" x="560" y="274" width="56" height="12" rx="2"/>
+<rect class="bar-ctx" x="560" y="304" width="16" height="12" rx="2"/>
+<rect class="bar-ctx" x="560" y="334" width="86" height="12" rx="2"/>
+<text class="t-ink" x="414" y="422" text-anchor="start">q·k → softmax はモデルの外で</text>
+<text class="t-ink" x="560" y="242" text-anchor="start">重み</text>
+</svg></div>
+      <div class="plate-cap"><b>図 8．正確な重みと前計算した重みの求め方</b>候補は 3 件だけ描いた．重みのまとめ方（列ごとに自分＋候補で softmax，予測の 4 列の平均，自分を除いて正規化，3 ヘッドの平均）はどちらも同じ．違うのは，前の層で行どうしが読み合った影響が q と k に入るかどうかだけである．</div>
+    </div></div>
+
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li>計算量の導出は付録 B．実測は 6.3 節 (D)．</li>
+    </ul></div>
+
+    <h3>5.5 (E) 発展：attention weight を v 前項の大きさで割る</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>ヘッドの出力は，クエリ自身の value と事例の value の差を attention weight で足したものになる（図 9）．attention weight は読む量，value の差は読んだときに出力が動く向きと大きさ．(C)，ICR [<a class="cite" href="#r21">21</a>]，QRHead [<a class="cite" href="#r22">22</a>] は attention weight だけで選ぶ．</li>
+      <li>value の差は，続きを隠しても残る前項（状態のずれ）と，続きを見せたことによる変化項に分かれる．クエリが持っていない続きの情報は変化項にしか入っていない．</li>
+      <li>よく読まれ，かつクエリと同じ状態から出発した事例を選ぶ．analog ensemble [<a class="cite" href="#r30">30</a>] の考え方を，モデル自身の value の空間で課すことにあたる．v 前項も k と同じく前計算できる．</li>
+      <li>(E) は (C) を置き換えるのではなく補正する：v 前項だけで選ぶと (C) と区別できず，(E) は (C) が選んだ事例の多くを残す．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <p>クエリ自身を含めて重みの和は 1 なので，ヘッド <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math> の出力からクエリ自身の value を引いた分は，事例ごとの寄与の和になる．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D428;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><msubsup><mi>W</mi><mi>O</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><msubsup><mi>W</mi><mi>O</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mrow><mi>j</mi></mrow></munder><msubsup><mi>a</mi><mrow><mi>p</mi><mo>&#x0002C;</mo><mi>j</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><msubsup><mi>W</mi><mi>O</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math>
+      <p>候補の続きを隠して（<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x1D41F;</mi><mi>j</mi></msub></mrow></math> を欠測にして）単独で通した value を <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mover><mrow><mi>&#x1D42F;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math> とすると，value の差は前項と変化項に分かれる．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>&#x1D42F;</mi><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x0003D;</mo><munder><munder><mrow><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>&#x1D42F;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow><mo>&#x23DF;</mo></munder><mrow><mtext>前項</mtext></mrow></munder><mo>&#x0002B;</mo><munder><munder><mrow><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mover><mrow><mi>&#x1D42F;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow><mo>&#x23DF;</mo></munder><mrow><mtext>変化項</mtext></mrow></munder></mrow></math>
+      <p>(D) の点数を，選択ヘッドと未来の列で足した前項の大きさで割り，上位 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>K</mi></mrow></math> 件を選ぶ．どの value も行を単独で通した値で，<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mrow><mi>&#x1D424;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover></mrow></math> と同じく前計算できる．</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub><mo>&#x0003D;</mo><mfrac><mrow><msub><mover><mrow><mi>s</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mrow><mrow><msub><mo>&#x02211;</mo><mrow><mi>h</mi><mo>&#x02208;</mo><mi>&#x0210B;</mi></mrow></msub><msub><mo>&#x02211;</mo><mrow><mi>p</mi><mo>&#x02208;</mo><msub><mi>&#x1D4AB;</mi><mi>f</mi></msub></mrow></msub><msub><mrow><mo stretchy="true" fence="true" form="prefix">&#x02016;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mover><mrow><mi>&#x1D42F;</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo>&#x02212;</mo><msubsup><mi>&#x1D42F;</mi><mrow><mn>0</mn><mo>&#x0002C;</mo><mi>p</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><msubsup><mi>W</mi><mi>O</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup><mo stretchy="true" fence="true" form="postfix">&#x02016;</mo></mrow><mn>2</mn></msub></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><munder><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></munder><msub><mi>S</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mrow></math>
+    </div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 242" role="img" aria-label="ヘッドの出力と，value の差の前項と変化項への分解"><defs><marker id="ahE-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker><marker id="ahE-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-soft)"/></marker><marker id="ahE-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-faint)"/></marker></defs>
+<text class="t-ink" x="16" y="22" font-weight="600">クエリの出力（ヘッド 1 本，予測の 1 列）</text>
+<text class="t-ink" x="16" y="58" font-size="13">o − v<tspan baseline-shift="sub" font-size="8">0</tspan>W<tspan baseline-shift="sub" font-size="8">O</tspan> = Σ s<tspan baseline-shift="sub" font-size="8">j</tspan> (v<tspan baseline-shift="sub" font-size="8">j</tspan> − v<tspan baseline-shift="sub" font-size="8">0</tspan>)W<tspan baseline-shift="sub" font-size="8">O</tspan></text>
+<text class="lbl-ctx" x="16" y="90">s<tspan baseline-shift="sub" font-size="8">j</tspan>：クエリが事例 j を読む量（attention weight）</text>
+<text class="t-ink" x="16" y="112">v<tspan baseline-shift="sub" font-size="8">j</tspan> − v<tspan baseline-shift="sub" font-size="8">0</tspan>：読んだときに出力が動く向きと大きさ</text>
+<line x1="16" x2="330" y1="132" y2="132" stroke="var(--rule)"/>
+<text class="t-ink" x="16" y="156">(C)：s<tspan baseline-shift="sub" font-size="8">j</tspan> だけで選ぶ</text>
+<text class="t-ink" x="16" y="178">(E)：s<tspan baseline-shift="sub" font-size="8">j</tspan> を前項の大きさで割って選ぶ</text>
+<text x="16" y="204" font-size="10">v<tspan baseline-shift="sub" font-size="8">0</tspan> はクエリ，v<tspan baseline-shift="sub" font-size="8">j</tspan> は候補を続きありで流した value，</text>
+<text x="16" y="224" font-size="10">ṽ<tspan baseline-shift="sub" font-size="8">j</tspan> は同じ候補を続きを隠して流した value</text>
+<line x1="350" y1="12" x2="350" y2="226" class="grid"/>
+<text class="t-ink" x="372" y="22" font-weight="600">候補 j の value の差を 2 つに分ける</text>
+<line x1="400" y1="196" x2="554" y2="182" stroke="var(--ink-faint)" stroke-width="3" marker-end="url(#ahE-faint)"/>
+<line x1="560" y1="181" x2="608" y2="73" stroke="var(--ink)" stroke-width="3" marker-end="url(#ahE-ink)"/>
+<line x1="400" y1="196" x2="605" y2="72" stroke="var(--ink-soft)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ahE-soft)"/>
+<circle cx="400" cy="196" r="5" fill="var(--ink)"/><circle cx="560" cy="181" r="5" fill="var(--ink)"/><circle cx="610" cy="66" r="5" fill="var(--ink)"/>
+<text x="384" y="230">v<tspan baseline-shift="sub" font-size="8">0</tspan> クエリ（続きなし）</text>
+<text x="566" y="200">ṽ<tspan baseline-shift="sub" font-size="8">j</tspan> 候補（続きを隠す）</text>
+<text x="598" y="58" text-anchor="end">v<tspan baseline-shift="sub" font-size="8">j</tspan> 候補（続きあり）</text>
+<text class="t-ink" x="478" y="208" text-anchor="middle"><tspan font-weight="600">前項</tspan>（状態のずれ）</text>
+<text class="t-ink" x="596" y="128" text-anchor="start" font-weight="600">変化項</text>
+<text x="596" y="144" text-anchor="start" font-size="10">続きの情報</text>
+<text class="t-ink" x="486" y="112" text-anchor="end">v<tspan baseline-shift="sub" font-size="8">j</tspan> − v<tspan baseline-shift="sub" font-size="8">0</tspan></text>
+</svg></div>
+      <div class="plate-cap"><b>図 9．ヘッドの出力と，value の差の分解</b>s<sub>j</sub> は列ごとにクエリ自身と候補の上で取った softmax，W<sub>O</sub> はヘッドの出力の射影．value はどれも W<sub>O</sub> を掛けた出力の空間で測る．どの値も行を 1 本ずつ流した前計算の値で，事例を並べて流したときの値とは一致しない（<a href="how-to-select/qk-and-v.html">qk と v を組み合わせて選ぶ</a> 1 節）．</div>
+    </div></div>
+
+  <div class="prose">
+    <h3>5.6 全体</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>(D) で前計算した key を使って (C) で 256 件を選び，(A) の並列の行に置き，(B) で <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>p</mi><mn>1</mn></msub></mrow></math> の列だけ事例を隠して予測する（図 10）．(E) では (C) の点数を v 前項の大きさで割ってから選ぶ．</li>
+      <li>どの段階でもモデルは凍結したまま．</li>
+    </ul></div>
+    <div class="def"><p class="pt-h">定義</p>
+      <math class="eq" xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mrow><mi>&#x1D432;</mi></mrow><mo>&#x0005E;</mo></mover><mi>t</mi></msub><mo>&#x0003D;</mo><msubsup><mi>F</mi><mi>&#x003B8;</mi><mrow><mi>&#x029F5;</mi><msub><mi>p</mi><mn>1</mn></msub></mrow></msubsup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msubsup><mi>&#x1D4A2;</mi><mi>t</mi><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></mrow></msubsup><mo stretchy="false">&#x00028;</mo><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>&#x0211B;</mi><mi>t</mi></msub><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0007B;</mo><mtable><mtr><mtd columnalign="left"><msub><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></msub><msub><mover><mrow><mi>s</mi></mrow><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left"><mtext>(A)〜(D)</mtext></mtd></mtr><mtr><mtd columnalign="left"><msub><mo><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">K</mi></mrow></mrow></mo><mrow><msub><mi>&#x1D430;</mi><mi>j</mi></msub><mo>&#x02208;</mo><msub><mi>&#x1D49E;</mi><mi>t</mi></msub></mrow></msub><msub><mi>S</mi><mrow><mi>t</mi><mo>&#x0002C;</mo><mi>j</mi></mrow></msub></mtd><mtd columnalign="left"><mtext>(A)〜(E)</mtext></mtd></mtr></mtable></mrow></mrow></math>
+    </div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body rfig"><svg class="diagram chart" viewBox="0 0 680 470" role="img" aria-label="提案手法の全体">
+  <text class="t-head" x="16" y="18">事例を選ぶ</text>
+  <rect class="frame" x="16" y="28" width="292" height="122" rx="4"/>
+  <text class="t-head" x="24" y="44">(D) 前もって 1 回，key を計算する</text>
+  <rect class="box" x="26" y="54" width="70" height="40" rx="3"/>
+  <text class="t-ink" x="61" y="71" text-anchor="middle">train の窓</text>
+  <text class="t-small" x="61" y="86" text-anchor="middle">約 8,100 件</text>
+  <line class="arrow" x1="96" y1="74" x2="140" y2="74"/><path class="ah" d="M145,74 L138,78 L138,70 Z"/>
+  <text class="t-small" x="120" y="66" text-anchor="middle">ランダム</text>
+  <rect class="box" x="146" y="54" width="60" height="40" rx="3"/>
+  <text class="t-ink" x="176" y="71" text-anchor="middle">候補</text>
+  <text class="t-small" x="176" y="86" text-anchor="middle">2048 件</text>
+  <line class="arrow" x1="206" y1="74" x2="230" y2="74"/><path class="ah" d="M235,74 L228,78 L228,70 Z"/>
+  <rect class="box-orc" x="238" y="54" width="22" height="14" rx="2"/><text class="t-small" x="249" y="65" text-anchor="middle">k</text>
+  <rect class="box-orc" x="238" y="70" width="22" height="14" rx="2"/><text class="t-small" x="249" y="81" text-anchor="middle">k</text>
+  <rect class="box-orc" x="238" y="86" width="22" height="14" rx="2"/><text class="t-small" x="249" y="97" text-anchor="middle">k</text>
+  <text class="t-small" x="268" y="72">key を</text>
+  <text class="t-small" x="268" y="86">保存</text>
+  <text class="t-small" x="26" y="122">候補 j を 1 件ずつ単独でモデルに通し，</text>
+  <text class="t-small" x="26" y="136"><tspan dy="0">選択ヘッド 3 つの key k</tspan><tspan dy="2.5" font-size="7.5">j</tspan><tspan dy="-2.5"> = x</tspan><tspan dy="2.5" font-size="7.5">j</tspan><tspan dy="-2.5">W</tspan><tspan dy="-4" font-size="7.5">K</tspan><tspan dy="4"> を取り出しておく</tspan></text>
+
+  <rect class="frame" x="324" y="28" width="340" height="122" rx="4"/>
+  <text class="t-head" x="332" y="44">(C) クエリが来るたび，重みで選ぶ</text>
+  <rect class="box-q" x="334" y="54" width="62" height="24" rx="3"/>
+  <text class="t-ink" x="365" y="70" text-anchor="middle">クエリ</text>
+  <line class="arrow" x1="396" y1="66" x2="412" y2="66"/><path class="ah" d="M417,66 L410,70 L410,62 Z"/>
+  <rect class="box" x="418" y="54" width="104" height="24" rx="3"/>
+  <text class="t-small" x="470" y="70" text-anchor="middle">参照なしの推論</text>
+  <line class="arrow" x1="522" y1="66" x2="538" y2="66"/><path class="ah" d="M543,66 L536,70 L536,62 Z"/>
+  <rect class="box-ctx" x="544" y="54" width="22" height="24" rx="2"/><text class="t-small" x="555" y="70" text-anchor="middle">q</text><text class="t-small" x="571" y="70"><tspan dy="0">= x</tspan><tspan dy="2.5" font-size="7.5">0</tspan><tspan dy="-2.5">W</tspan><tspan dy="-4" font-size="7.5">Q</tspan><tspan dy="4"> </tspan></text>
+  <line class="arrow" x1="555" y1="78" x2="555" y2="94"/><path class="ah" d="M555,99 L551,92 L559,92 Z"/>
+  <path class="arrow" d="M260,93 L300,93 L300,114 L414,114"/><path class="ah" d="M419,114 L412,118 L412,110 Z"/>
+  <rect class="box" x="420" y="96" width="146" height="36" rx="3"/>
+  <text class="t-small" x="493" y="111" text-anchor="middle"><tspan dy="0">α</tspan><tspan dy="2.5" font-size="7.5">j</tspan><tspan dy="-2.5"> = softmax</tspan><tspan dy="2.5" font-size="7.5">j</tspan><tspan dy="-2.5">(q · k</tspan><tspan dy="2.5" font-size="7.5">j</tspan><tspan dy="-2.5">)</tspan></text>
+  <text class="t-small" x="493" y="126" text-anchor="middle">モデルの外で計算</text>
+  <line class="arrow" x1="566" y1="114" x2="582" y2="114"/><path class="ah" d="M587,114 L580,118 L580,110 Z"/>
+  <rect class="box-orc" x="586" y="100" width="72" height="28" rx="3"/>
+  <text class="t-small t-ink" x="622" y="118" text-anchor="middle">上位 256 件</text>
+  <line class="arrow" x1="622" y1="128" x2="622" y2="196"/><path class="ah" d="M622,201 L618,194 L626,194 Z"/>
+  <text class="t-small" x="614" y="170" text-anchor="end">選んだ 256 件を事例の行に置く</text>
+
+  <text class="t-head" x="16" y="196">(A) 事例を共変量の行として並列に置く</text>
+  
+  <text class="t-small" x="246" y="220" text-anchor="middle">履歴・文脈 512 時点</text>
+  <text class="t-small" x="346" y="220" text-anchor="middle">REG</text>
+  <text class="t-small" x="442" y="220" text-anchor="middle">予測 64 時点 P1〜P4</text>
+  <rect class="mask-band" x="357" y="226" width="44" height="138" rx="2"/>
+  <text class="lbl-warn" x="379" y="220" text-anchor="middle"></text>
+
+  <text class="t-ink" x="82" y="243" text-anchor="end">クエリ</text>
+  
+  <rect class="box-q" x="154" y="232" width="30" height="18" rx="2"/><rect class="box-q" x="185" y="232" width="30" height="18" rx="2"/><rect class="box-q" x="216" y="232" width="30" height="18" rx="2"/><rect class="box-q" x="247" y="232" width="30" height="18" rx="2"/><rect class="box-q" x="278" y="232" width="30" height="18" rx="2"/><rect class="box-q" x="309" y="232" width="30" height="18" rx="2"/>
+  <rect class="box" x="341" y="232" width="12" height="18" rx="2"/>
+  <rect class="box-q" x="359" y="232" width="40" height="18" rx="2"/><rect class="box-q" x="401" y="232" width="40" height="18" rx="2"/><rect class="box-q" x="443" y="232" width="40" height="18" rx="2"/><rect class="box-q" x="485" y="232" width="40" height="18" rx="2"/>
+  <text class="t-small" x="379" y="245" text-anchor="middle">?</text><text class="t-small" x="421" y="245" text-anchor="middle">?</text><text class="t-small" x="463" y="245" text-anchor="middle">?</text><text class="t-small" x="505" y="245" text-anchor="middle">?</text>
+  <line x1="160" y1="241" x2="522" y2="241" stroke="var(--ink)" stroke-width="1.6"/>
+  <path d="M530,241 L521,245 L521,237 Z" fill="var(--ink)"/>
+  <path d="M152,241 L161,237 L161,245 Z" fill="var(--ink)"/>
+
+  <text class="t-ink" x="82" y="275" text-anchor="end">事例 1</text>
+  <rect class="box-ctx" x="154" y="264" width="30" height="18" rx="2"/><rect class="box-ctx" x="185" y="264" width="30" height="18" rx="2"/><rect class="box-ctx" x="216" y="264" width="30" height="18" rx="2"/><rect class="box-ctx" x="247" y="264" width="30" height="18" rx="2"/><rect class="box-ctx" x="278" y="264" width="30" height="18" rx="2"/><rect class="box-ctx" x="309" y="264" width="30" height="18" rx="2"/>
+  <rect class="box" x="341" y="264" width="12" height="18" rx="2"/>
+  <rect class="box-orc" x="359" y="264" width="40" height="18" rx="2"/><rect class="box-orc" x="401" y="264" width="40" height="18" rx="2"/><rect class="box-orc" x="443" y="264" width="40" height="18" rx="2"/><rect class="box-orc" x="485" y="264" width="40" height="18" rx="2"/>
+  <text class="t-ink" x="82" y="301" text-anchor="end">事例 2</text>
+  <rect class="box-ctx" x="154" y="290" width="30" height="18" rx="2"/><rect class="box-ctx" x="185" y="290" width="30" height="18" rx="2"/><rect class="box-ctx" x="216" y="290" width="30" height="18" rx="2"/><rect class="box-ctx" x="247" y="290" width="30" height="18" rx="2"/><rect class="box-ctx" x="278" y="290" width="30" height="18" rx="2"/><rect class="box-ctx" x="309" y="290" width="30" height="18" rx="2"/>
+  <rect class="box" x="341" y="290" width="12" height="18" rx="2"/>
+  <rect class="box-orc" x="359" y="290" width="40" height="18" rx="2"/><rect class="box-orc" x="401" y="290" width="40" height="18" rx="2"/><rect class="box-orc" x="443" y="290" width="40" height="18" rx="2"/><rect class="box-orc" x="485" y="290" width="40" height="18" rx="2"/>
+  <text class="t-ink" x="82" y="326" text-anchor="end">⋮</text>
+  <text class="t-ink" x="82" y="353" text-anchor="end">事例 256</text>
+  <rect class="box-ctx" x="154" y="342" width="30" height="18" rx="2"/><rect class="box-ctx" x="185" y="342" width="30" height="18" rx="2"/><rect class="box-ctx" x="216" y="342" width="30" height="18" rx="2"/><rect class="box-ctx" x="247" y="342" width="30" height="18" rx="2"/><rect class="box-ctx" x="278" y="342" width="30" height="18" rx="2"/><rect class="box-ctx" x="309" y="342" width="30" height="18" rx="2"/>
+  <rect class="box" x="341" y="342" width="12" height="18" rx="2"/>
+  <rect class="box-orc" x="359" y="342" width="40" height="18" rx="2"/><rect class="box-orc" x="401" y="342" width="40" height="18" rx="2"/><rect class="box-orc" x="443" y="342" width="40" height="18" rx="2"/><rect class="box-orc" x="485" y="342" width="40" height="18" rx="2"/>
+
+  <line class="mask" x1="379" y1="254" x2="379" y2="360"/>
+  <path class="x" d="M373,251 L385,263 M385,251 L373,263"/>
+  <line class="g-line" x1="421" y1="256" x2="421" y2="360"/><path class="g-ah" d="M421,251 L417,259 L425,259 Z"/>
+  <line class="g-line" x1="463" y1="256" x2="463" y2="360"/><path class="g-ah" d="M463,251 L459,259 L467,259 Z"/>
+  <line class="g-line" x1="505" y1="256" x2="505" y2="360"/><path class="g-ah" d="M505,251 L501,259 L509,259 Z"/>
+
+  <text class="t-ink" x="540" y="238">time attention</text>
+  <text class="t-small" x="540" y="252">行の中をつなぐ</text>
+  <text class="lbl-ctx" x="540" y="298">group attention</text>
+  <text class="t-small lbl-ctx" x="540" y="312">同じ列の行を読む</text>
+
+  <text class="t-head" x="16" y="392">(B) 最初の予測パッチ P1 の列だけ，クエリから事例を隠す</text>
+  <text class="t-small" x="16" y="414">・事例の文脈と続きは，クエリの予測の起点にそろえて置く．事例の続きはクエリの予測区間と同じ列に入る</text>
+  <text class="t-small" x="16" y="430">・クエリの履歴も事例の文脈も 512 時点．正規化は行ごとに行う</text>
+  <text class="t-small" x="16" y="446">・Chronos-2 は凍結したままで，学習するものはない．出力はクエリの行の予測 64 時点</text>
+</svg></div>
+      <div class="plate-cap"><b>図 10．提案手法の全体</b>(D) で前計算した key を使って (C) で 256 件を選び，(A) の並列の行に置き，(B) で P1 の列だけ事例を隠して予測する．発展の (E) では，(C) の attention weight を，同じく前計算した v 前項の大きさで割ってから選ぶ（図には描いていない）．</div>
+    </div></div>
+</section>
+
+<!-- ============================== 6 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">6</span><h2>Experiments</h2></div>
+
+    <h3>6.1 設定</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>データ：表 1 の 6 つ．ETT は 12・4・4 か月 [<a class="cite" href="#r34">34</a>]，weather と exchange_rate は 70%・10%・20% に分ける．各チャネルを独立な 1 変量系列として扱う．electricity は外した．</li>
+      <li>評価：test の中に 17 時点おきに起点を置き，512 時点から 64 時点を予測する．MSE・MAE は中央値の予測で測り，チャネルごとに train の標準偏差で割ってチャネルで平均する．差の標準誤差は起点のブートストラップで求める．</li>
+      <li>手続き：設定は val で決め，test は 1 回だけ流す．選択ヘッドはデータセットごとに val で選ぶ（付録 A）．</li>
+      <li>固定した値：K=256 と候補 2048 件は旧設定の ETTh1 の val で選んだ値．事例の文脈 512 時点はクエリの履歴と同じ長さにした．</li>
+      <li>比較手法：参照なし，連結 RAF（3.3 節．全窓から文脈照合で K=10）．</li>
+      <li>計算機：Apple M4（16 GB），chronos-forecasting 2.2.2．</li>
+    </ul></div>
+    <div class="table-scroll"><table><thead><tr><th>データ</th><th class="wrap">内容</th><th>間隔</th><th>チャネル数</th><th>起点の数</th></tr></thead><tbody>
+<tr><td>ETTh1</td><td class="wrap">中国の変電所の変圧器の油温と電力負荷</td><td>1 時間</td><td>7</td><td>166</td></tr>
+<tr><td>ETTh2</td><td class="wrap">ETTh1 と別の変電所の同じ記録</td><td>1 時間</td><td>7</td><td>166</td></tr>
+<tr><td>ETTm1</td><td class="wrap">ETTh1 と同じ記録を 15 分ごとにしたもの</td><td>15 分</td><td>7</td><td>674</td></tr>
+<tr><td>ETTm2</td><td class="wrap">ETTh2 と同じ記録を 15 分ごとにしたもの</td><td>15 分</td><td>7</td><td>674</td></tr>
+<tr><td>weather</td><td class="wrap">ドイツの観測所の気温，湿度，気圧など</td><td>10 分</td><td>21</td><td>617</td></tr>
+<tr><td>exchange_rate</td><td class="wrap">8 か国の通貨の対ドルの為替レート</td><td>1 日</td><td>8</td><td>86</td></tr>
+</tbody></table></div><p class="note-p"><b>表 1．データ</b>起点の数はチャネルあたり（test）．</p>
+
+    <h3>6.2 主結果</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>(A)〜(D) は 6 つのデータセットすべてで参照なしより MSE が小さい．</li>
+      <li>MAE はほとんど変わらない（理由は 7.1 節）．</li>
+      <li>連結 RAF との比較（未実行）．</li>
+      <li>(E) を加えると，ETT の 4 つでは MSE がさらに下がる．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="table-scroll"><table><thead><tr><th>データ</th><th>MSE 参照なし</th><th>連結＋文脈照合 K=10</th><th>(A)〜(D)</th><th>(A)〜(E)</th></tr></thead><tbody>
+<tr><td>ETTh1</td><td>0.3772</td><td class="tbl-todo">未実行</td><td>0.3550 (−5.9%)</td><td>0.3520 (−6.7%)</td></tr>
+<tr><td>ETTh2</td><td>0.2592</td><td class="tbl-todo">未実行</td><td>0.2562 (−1.2%)</td><td>0.2401 (−7.4%)</td></tr>
+<tr><td>ETTm1</td><td>0.3044</td><td class="tbl-todo">未実行</td><td>0.2805 (−7.8%)</td><td>0.2748 (−9.7%)</td></tr>
+<tr><td>ETTm2</td><td>0.1485</td><td class="tbl-todo">未実行</td><td>0.1433 (−3.4%)</td><td>0.1405 (−5.4%)</td></tr>
+<tr><td>weather</td><td>0.1454</td><td class="tbl-todo">未実行</td><td>0.1443 (−0.7%)</td><td class="tbl-todo">未実行</td></tr>
+<tr><td>exchange_rate</td><td>0.0566</td><td class="tbl-todo">未実行</td><td>0.0564 (−0.4%)</td><td>0.0568 (+0.4%)</td></tr>
+</tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>データ</th><th>MAE 参照なし</th><th>連結＋文脈照合 K=10</th><th>(A)〜(D)</th><th>(A)〜(E)</th></tr></thead><tbody>
+<tr><td>ETTh1</td><td>0.3668</td><td class="tbl-todo">未実行</td><td>0.3668 (±0.0%)</td><td>0.3671 (+0.1%)</td></tr>
+<tr><td>ETTh2</td><td>0.2962</td><td class="tbl-todo">未実行</td><td>0.2982 (+0.7%)</td><td>0.2914 (−1.6%)</td></tr>
+<tr><td>ETTm1</td><td>0.3088</td><td class="tbl-todo">未実行</td><td>0.3151 (+2.0%)</td><td>0.3133 (+1.4%)</td></tr>
+<tr><td>ETTm2</td><td>0.2186</td><td class="tbl-todo">未実行</td><td>0.2182 (−0.2%)</td><td>0.2155 (−1.4%)</td></tr>
+<tr><td>weather</td><td>0.1621</td><td class="tbl-todo">未実行</td><td>0.1613 (−0.5%)</td><td class="tbl-todo">未実行</td></tr>
+<tr><td>exchange_rate</td><td>0.1617</td><td class="tbl-todo">未実行</td><td>0.1632 (+1.0%)</td><td>0.1629 (+0.8%)</td></tr>
+</tbody></table></div>
+<p class="note-p"><b>表 2．test の結果（上：MSE，下：MAE）</b>括弧は参照なしに対する変化．(A)〜(E) のヘッドは (A)〜(D) と同じ（データセットごとに val で exact により選んだ 3 本）．(A)〜(E) と (A)〜(D) の MSE の変化率の差（ポイント，± 標準誤差）は ETTh1 −0.80±0.49，ETTh2 −6.18±0.97，ETTm1 −1.85±0.58，ETTm2 −1.93±0.44，exchange_rate +0.76±0.92．値は results/&lt;データ&gt;_test_qkv_eval_sameheads.json と <a href="analysis/test-6datasets.html">test の結果</a>．</p></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 参照なし，(A)〜(D)（6 データ）．(A)〜(E)（weather を除く 5 データ．ヘッドは (C) と同じ exact のヘッド）．</li>
+      <li><span class="st run">予測</span> 連結 RAF（全窓から文脈照合，K=10），6 データの test．</li>
+      <li><span class="st run">予測</span> weather の (A)〜(E)（約 7 時間）．</li>
+      <li><span class="st tbd">未決定</span> test の予測対象で選ぶ場合（選び方の伸びしろ．7.2 節）．</li>
+    </ul></div>
+
+    <h3>6.3 ablation（ETTh1，val）</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li><b>(A)</b>：同じ事例でも，並列は連結より MSE が小さい（4.1 節と同じ実験）．件数を増やすほど MSE は下がり，K=128〜256 あたりでほぼ変わらなくなる．連結では 12 件までしか入らない．</li>
+      <li><b>(B)</b>：P1 を隠すと 1〜16 時点先は参照なしとほぼ同じになり，17 時点先以降の減少は残る．後から差し替えるより MSE が小さい．</li>
+      <li><b>(C)</b>：選択ヘッドで選ぶと，全ヘッドの平均，前の層のヘッド，ランダム，文脈照合より MSE が小さい．</li>
+      <li><b>(D)</b>：前計算の MSE は同じ候補での正確な重みと標準誤差の中で同じで，選ぶ時間はランダムとほとんど変わらない．候補を増やすと MSE は下がるか変わらず，多すぎると選んだ事例が隣り合う窓に固まって悪くなる．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：K を変えたときの MSE（並列のランダム，並列の (C)，連結）．</div><div class="plate-cap"><b>図 11．事例の件数と MSE（ETTh1，val）</b>旧設定の結果は選び方 1 節にある．</div></div></div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：何時間先かごとの MSE の変化（隠さない，P1 を隠す，P1 を参照なしに差し替える）．</div><div class="plate-cap"><b>図 12．P1 を隠す効果（ETTh1，val）</b>旧設定（履歴 2032 時点，事例の文脈 384 時点，K=128）の図は研究ノートにある．</div></div></div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：選び方ごとの MSE（選択ヘッド，全ヘッドの平均，前の層のヘッド，ランダム，文脈照合）．</div><div class="plate-cap"><b>図 13．ヘッドの選び方と MSE（ETTh1，val）</b>旧設定（履歴 2032 時点，候補 1024 件）の図は研究ノートにある．</div></div></div>
+  <div class="wide"><div class="plate"><div class="plate-body blank-fig">空欄：候補の数と MSE，候補の数と選ぶ時間（正確な重み，前計算）．</div><div class="plate-cap"><b>図 14．候補の数，MSE，時間（ETTh1，val）</b>旧設定の図は研究ノートにある．</div></div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p>
+    <p class="ex-sub">(A)</p><ul class="tight">
+      <li><span class="st run">予測</span> 並列と連結の比較は 4.1 節の実行を使う．</li>
+      <li><span class="st run">予測</span> K ∈ {8, 16, 32, 64, 128, 256, 512}，並列のランダムと (C)．K=256 はある．連結は K ≤ 12．</li>
+    </ul>
+    <p class="ex-sub">(B)</p><ul class="tight">
+      <li><span class="st ok">あり</span> P1 を隠す（提案）．</li>
+      <li><span class="st run">予測</span> P1 を隠さない（(C) とランダム）．</li>
+      <li><span class="st ana">分析</span> 差し替え：隠さない予測の P1 を参照なしの予測に置き換えて計算する．</li>
+    </ul>
+    <p class="ex-sub">(C)</p><ul class="tight">
+      <li><span class="st ok">あり</span> 選択ヘッド，ランダム，文脈照合，予測対象で選ぶ．</li>
+      <li><span class="st run">予測</span> 全ヘッドの平均，前の層のヘッド，予測の MSE で決めたヘッド．</li>
+    </ul>
+    <p class="ex-sub">(D)</p><ul class="tight">
+      <li><span class="st run">予測</span> 同じ候補 1024 件での正確な重みと前計算（正確な重みは重い）．</li>
+      <li><span class="st run">予測</span> 候補の数 ∈ {256, 512, 1024, 2048, 全窓}．2048 件はある．</li>
+      <li><span class="st run">予測</span> 選ぶ時間の測定（少数のクエリでよい）．</li>
+    </ul></div>
+
+    <h3>6.4 (E) と (C) の比較</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>val では，(E) は (C) より MSE が小さく，文脈照合との差も広がる．</li>
+      <li>test では，ETT の 4 つで (E) は (C) より MSE が小さい．exchange_rate では (E) の MSE が (C) より大きいが，差は標準誤差の中．</li>
+      <li>割るとなぜ良くなるかは確かめていない（7.3 節，付録 F）．</li>
+    </ul></div>
+  </div>
+  <div class="wide"><div class="plate">
+      <div class="plate-body"><svg class="diagram chart" viewBox="0 0 680 196" role="img" aria-label="選び方ごとの MSE の変化">
+<line class="zero" x1="230" x2="230" y1="10" y2="152"/>
+<text x="230" y="168" text-anchor="middle">0</text>
+<line class="grid" x1="350" x2="350" y1="10" y2="152"/>
+<text x="350" y="168" text-anchor="middle">−2%</text>
+<line class="grid" x1="470" x2="470" y1="10" y2="152"/>
+<text x="470" y="168" text-anchor="middle">−4%</text>
+<line class="grid" x1="590" x2="590" y1="10" y2="152"/>
+<text x="590" y="168" text-anchor="middle">−6%</text>
+<text x="410" y="188" text-anchor="middle">参照なしの MSE からの変化</text>
+<text class="t-ink" x="220" y="31" text-anchor="end">ランダム</text>
+<rect class="bar-rnd" x="230" y="17" width="286.2" height="20" rx="2"><title>ランダム：−4.77%</title></rect>
+<text class="t-ink" x="522.2" y="31">−4.8%</text>
+<text class="t-ink" x="220" y="65" text-anchor="end">文脈照合</text>
+<rect class="bar-soft" x="230" y="51" width="106.2" height="20" rx="2"><title>文脈照合：−1.77%</title></rect>
+<text class="t-ink" x="342.2" y="65">−1.8%</text>
+<text class="t-ink" x="220" y="99" text-anchor="end">(C)(D) qk</text>
+<rect class="bar-ctx" x="230" y="85" width="313.8" height="20" rx="2"><title>qk：−5.23%</title></rect>
+<text class="t-ink" x="549.8" y="99">−5.2%</text>
+<text class="t-ink" x="220" y="133" text-anchor="end">(E) qk ÷ v 前項</text>
+<rect class="bar-ctx" x="230" y="119" width="355.2" height="20" rx="2"><title>qk ÷ v 前項：−5.92%</title></rect>
+<text class="t-ink" x="591.2" y="133">−5.9%</text>
+</svg></div>
+      <div class="plate-cap"><b>図 15．選び方ごとの MSE（ETTh1，val）</b>条件は「類似度で選ぶと」の図と同じ（(A)，(B)，同じ候補 2048 件から 256 件，履歴 512 時点，事例の文脈 512 時点）で，点数だけが違う．qk と qk ÷ v 前項のヘッドはどちらも L12H1，L11H10，L10H12（val で正確な重みから選んだもの）．ヘッドを選ぶのにも評価にも同じ val を使っている．文脈照合との差（ブートストラップの標準誤差）は，ランダム −3.0 pt（±1.0），qk −3.5 pt（±1.2），qk ÷ v 前項 −4.1 pt（±1.2）．qk との差は，ランダム +0.5 pt（±0.8），qk ÷ v 前項 −0.7 pt（±0.4）．qk ÷ v 前項が選ぶ事例のうち (C) と同じものは 7 割前後，v 前項だけで選ぶと 4 割弱．qk ÷ v 前項は，点数ごとに 10〜12 層から選び直したヘッド（L12H1，L12H7，L12H8）では −5.8%．MAE の変化はランダム −0.6%，文脈照合 +1.3%，qk −1.0%，qk ÷ v 前項 −1.3%．予測対象で選ぶ（−19.0%）は図から外した．値は results/ETTh1_val_select_eval.json ．</div>
+    </div></div>
+  <div class="prose">
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 図 15（val，主設定）．test は表 2．</li>
+      <li><span class="st run">予測</span> weather の (E)（6.2 節と同じ）．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== 7 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">7</span><h2>Discussion</h2></div>
+
+    <h3>7.1 MSE は下がるが MAE は下がらない</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>事例を入れたことによる予測の動きの大きさは，参照なしの絶対誤差によってあまり変わらない．</li>
+      <li>動きが予測対象の方向を向く時点の割合は，参照なしの絶対誤差が大きい時点ほど高い．絶対誤差が小さい時点では，向きが合う時点と逆の時点がほぼ同数．</li>
+      <li>このため MAE は誤差の小さい時点で増え，大きい時点で減って打ち消し合う．MSE は誤差の大きい時点で必要な修正に比例して減るので下がる．</li>
+      <li>予測対象で選ぶと，向きが合う時点の割合が上がり MAE も下がるが，動きの大きさはほとんど変わらない．→ MAE を下げるには選び方を良くする必要がある．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> ETTh1 の val（<a href="analysis/mae-vs-mse.html">MAE が下がらず MSE が下がる理由</a>）．</li>
+      <li><span class="st ana">分析</span> 他のデータセットの test でも同じ傾向か（任意）：既存の test の予測から計算できる．</li>
+    </ul></div>
+
+    <h3>7.2 選び方の伸びしろ</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>予測対象で選ぶと MSE は提案よりずっと下がる．(C) が選ぶ事例と予測対象で選ぶ事例の重なりは，ランダムより多いが半分に届かない．</li>
+      <li>正解を使わない手がかり（暦，過去の起点の答え合わせ，他チャネル）を足しても，この差はほとんど埋まらない．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> ETTh1 の val の予測対象で選ぶ場合（K=32〜256）と重なり．</li>
+      <li><span class="st tbd">未決定</span> test の予測対象で選ぶ場合．</li>
+    </ul></div>
+
+    <h3>7.3 (E) が効く理由</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>前項の小さい事例ほど，出力の変化の向きはクエリが自分の続きを知ったときの向きに近づく．</li>
+      <li>しかしその向きの近さでは，選び方ごとの MSE の順を説明できない．割るとなぜ良くなるかは未確認．</li>
+      <li>exchange_rate では (E) の MSE が (C) より大きい．(C) と同じヘッドでは差は標準誤差の中，precompute でヘッドを選び直すと差は標準誤差の 2 倍より大きい．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> ETTh1 の val（<a href="how-to-select/qk-and-v.html">qk と v を組み合わせて選ぶ</a>）．</li>
+      <li><span class="st ana">分析</span> exchange_rate で (E) が (C) より悪い理由（任意）．</li>
+    </ul></div>
+
+  </div>
+</section>
+
+<!-- ============================== 8 -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">8</span><h2>Conclusion</h2></div>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>RAF を凍結した時系列基盤モデルの文脈内学習として扱い，Chronos-2 の 2 種類の attention に合わせて，渡し方，読ませ方，選び方を学習なしで決めた．</li>
+      <li>並列の行で数百件を渡し，モデル自身の attention weight と前計算した key で選ぶと，6 つのデータセットで MSE が下がる．</li>
+      <li>残る課題：MAE を下げること（選び方の伸びしろ），(E) が効く理由，他のモデルへの一般化．</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================== References -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">—</span><h2>References</h2></div>
+    <p class="note-p">研究ノートの参考文献から本文で引くものを並べた．著者，年，会議は未確認のものがあり，清書のときに確かめる．</p>
+    <ol class="refs">
+      <li id="r1">Language Models are Few-Shot Learners.</li>
+      <li id="r2">Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?</li>
+      <li id="r3">What Can Transformers Learn In-Context?</li>
+      <li id="r4">Transformers Learn In-Context by Gradient Descent.</li>
+      <li id="r5">Selecting Demonstrations for Many-Shot ICL via Gradient Matching.</li>
+      <li id="r6">Retrieval-Augmented Generation as Noisy In-Context Learning.</li>
+      <li id="r7">In-context Time Series Predictor.</li>
+      <li id="r8">Retrieval Augmented Time Series Forecasting.</li>
+      <li id="r9">TimeRAF: Retrieval-Augmented Foundation Model for Zero-Shot Time Series Forecasting.</li>
+      <li id="r10">TS-RAG: Retrieval-Augmented Generation based Time Series Foundation Models.</li>
+      <li id="r11">Zero-Shot Retrieval-Augmented Forecasting via Cross-Attention.</li>
+      <li id="r12">RAFT: Retrieval Augmented Time Series Forecasting. ICML 2025.</li>
+      <li id="r13">In-Context Fine-Tuning for Time-Series Foundation Models.</li>
+      <li id="r14">Align-RAG. arXiv 2608.05571.</li>
+      <li id="r15">Attention Is All You Need.</li>
+      <li id="r16">Chronos: Learning the Language of Time Series.</li>
+      <li id="r17">Chronos-2: From Univariate to Universal Forecasting. arXiv 2510.15821.</li>
+      <li id="r18">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.</li>
+      <li id="r19">Izacard &amp; Grave. FiD の読み手の cross-attention を検索器の教師に使う研究. ICLR 2021, arXiv 2012.04584.</li>
+      <li id="r20">Retrieval-Augmented Generation for Large Language Models: A Survey.</li>
+      <li id="r21">ICR. Chen et al. ICLR 2025, arXiv 2410.02642.</li>
+      <li id="r22">QRHead. Zhang et al. EMNLP 2025, arXiv 2506.09944.</li>
+      <li id="r23">Baek et al. arXiv 2412.16926.</li>
+      <li id="r24">Bertsch et al. NAACL 2025.</li>
+      <li id="r25">Structured Prompting. arXiv 2212.06713.</li>
+      <li id="r26">Pooling Helps, Learned Weighting Hurts In-Context. arXiv 2610.01831.</li>
+      <li id="r27">When Does Retrieval Help. arXiv 2609.20193.</li>
+      <li id="r28">RACE. arXiv 2610.00405.</li>
+      <li id="r29">ECHO. arXiv 2610.16433.</li>
+      <li id="r30">Delle Monache et al. Analog ensemble. 2013.</li>
+      <li id="r31">Han et al. 文脈内学習をカーネル回帰として見る. 2023.</li>
+      <li id="r32">TabPFN. Hollmann et al. Nature 2025.</li>
+      <li id="r33">Crossformer. ICLR 2023.</li>
+      <li id="r34">Informer. AAAI 2021.</li>
+      <li id="r35">Kaplan et al. arXiv 2001.08361.</li>
+      <li id="r36">Edwards et al. arXiv 2405.13867.</li>
+      <li id="r37">Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering.</li>
+    </ol>
+    <p class="note-p">[15, 16, 18, 20, 37] は本文の論点でまだ引いていない．</p>
+  </div>
+</section>
+
+<!-- ============================== Appendix -->
+<section>
+  <div class="prose">
+    <div class="sec-head"><span class="sec-num">A</span><h2>Appendix</h2></div>
+
+    <h3>A 実験条件の詳細</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>候補：起点より 96 時点以上前に終わる train の 1 時点おきの窓から，クエリごとにランダムに 2048 件（seed [0, crc32(チャネル), クエリ番号]）．</li>
+      <li>選択ヘッドの選び方：各チャネルの val に均等に散らばる 60 本の起点（exchange_rate は 41 本すべて）をクエリにし，train の窓 512 件を候補にして，exact の attention weight と続きの近さの順位相関を求める．</li>
+      <li>データセットごとの選択ヘッド：ETTh1 L12H1，L11H10，L10H12／ETTh2 L12H1，L10H12，L12H6／ETTm1 L12H1，L10H3，L12H8／ETTm2 L12H1，L12H8，L12H6／weather L12H1，L12H8，L10H3／exchange_rate L12H1，L10H3，L12H12．</li>
+      <li>実行時間（test，K=256）：ETTh1 約 35 分，ETTm1・ETTm2 約 2.4 時間，weather 約 7 時間．</li>
+    </ul></div>
+
+    <h3>B 計算量の導出</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>正確な重み O(LMP(d<sup>2</sup>+Md))：第 1 項は各行の time attention と FFN，第 2 項は行どうしの group attention．d=768 なので M が数千件までは第 1 項が大きい．</li>
+      <li>前計算：データベースに O(NLPd<sup>2</sup>) を 1 回，クエリごとに O(LPd<sup>2</sup>)＋O(Md)．予測は O(LKP(d<sup>2</sup>+Kd)) で共通．</li>
+    </ul></div>
+
+    <h3>C 直近の悪化の原因の切り分け</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>段差をそろえる：正規化の後で事例の最後の値をクエリの最後の値にそろえると，1〜16 時点先の悪化は半分ほどになり，先の時間も少し良くなる．最後の 1 点でそろえるほうが最後の 16 点の平均より効く．段差は悪化の原因の一部．</li>
+      <li>時間方向にずらす：事例の窓を中身はそのままで時間方向にずらしても悪化は消えない．原因は起点のずれではない．事例の未来の終わりの欠測に読み手が敏感（1 点欠測で悪化，1 パッチ欠測で改善）．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 旧設定（<a href="how-to-read/level-align.html">段差をそろえる</a>，<a href="how-to-read/time-shift.html">時間方向にずらす</a>）．付録なので旧設定のまま載せ，条件の違いを書く．取り直すかは未決定．</li>
+    </ul></div>
+
+    <h3>D 履歴の長さと並列の行</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>クエリの履歴を 512〜8192 時点に変えて，事例なしと事例 128 件ありを比べた．並列の行は長い履歴の代わりではない．行は中央値を動かすが，予測区間を良くしない．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> 旧設定（<a href="how-to-fuse/history-length.html">履歴の長さ</a>）．参照なしの履歴 8192 時点は ETTh1 の val にある．</li>
+      <li><span class="st tbd">未決定</span> 履歴 8192 時点での提案手法．</li>
+    </ul></div>
+
+    <h3>E q・k・v の使い方で選ぶ</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>ヘッドの出力を q，k，v で書き，q，k，v，qk，qkv のそれぞれを全体・前項・変化項の 3 通りにした 15 個の点数でヘッドを選び直し，11 個で予測を流した．</li>
+      <li>提案手法との MSE の差が標準誤差の 2 倍を超えて負になった点数はない．q と k の全体の点数は，選んだ事例の続きが予測対象に最も近かったが，MSE は提案より大きい．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> ETTh1 の val，主設定（<a href="how-to-select/qkv-split.html">q，k，v の使い方で選ぶ</a>）．</li>
+    </ul></div>
+
+    <h3>F (E) の解析</h3>
+    <div class="pt"><p class="pt-h">論点</p><ul class="tight">
+      <li>事例を入れた分の出力の変化は，重みと value の差の積の和．qk は重みだけで選ぶ．</li>
+      <li>前項が小さい点数ほど，選んだ事例の寄与はクエリが自分の続きを知ったときの変化と同じ向きに近づく．</li>
+      <li>その向きの近さの順は，点数ごとの MSE の順と一致しない．どの点数も，予測対象で選ぶ事例の半分も選べていない．</li>
+    </ul></div>
+    <div class="ex"><p class="ex-h">必要な実験</p><ul class="tight">
+      <li><span class="st ok">あり</span> ETTh1 の val，主設定（<a href="how-to-select/qk-and-v.html">qk と v を組み合わせて選ぶ</a>）．</li>
+    </ul></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>
