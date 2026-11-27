@@ -12,14 +12,15 @@ The output table is long: one row per channel, query window and horizon step h, 
 timestamp of that step, the true value and one column per quantile (q0.1 ... q0.9).
 evaluate.py turns it into MSE, MAE and QL.
 
-Each channel is saved as soon as it is done (under <name>.parts/), and a run started again with
-the same arguments skips the channels already saved. Two processes with the same arguments (for
-example --device mps and --device cpu) share the channels between them; whichever finishes the
-last channel joins the parts into <name>.parquet.
+The queries are cut into units of about BLOCK per channel, each saved as soon as it is done (under
+<name>.parts/); a run started again with the same arguments skips the units already saved. Two
+processes with the same arguments (for example --device mps and --device cpu) share the units
+between them; whichever finishes last joins the parts into <name>.parquet. The _args.json records
+the settings, which device ran how many queries and what the result was made with (provenance.py).
 
   python3 codes/run.py                                              # no reference
-  python3 codes/run.py --select proposed --heads L12H1,L11H10,L10H12  # the proposed method on ETTh1
-  python3 codes/run.py --select proposed --heads L12H1,L11H10,L10H12 --value-score avpre
+  python3 codes/run.py --select proposed --heads auto                 # the proposed method
+  python3 codes/run.py --select proposed --heads auto --value-score avpre
   python3 codes/run.py --select ctx --fusion concat --top-k 10 --candidates 0
 """
 import argparse
@@ -34,6 +35,7 @@ import pandas as pd
 
 from chronos2 import Chronos2Rows, concat_context, load_chronos2, parse_heads
 from dataset import TimeSeriesData
+from provenance import provenance
 from selection import (MASKED_NEEDS, VALUE_SCORES, candidates, head_score, masked_score, match,
                        out_projection, precomputed_attention, top_k)
 
@@ -73,6 +75,9 @@ DEVICE = "mps"
 CACHE_DIR = "./runs/cache"
 REPORT_QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 TOKEN_BUDGET = 24576
+# queries per unit of work (block_size rounds it up to a multiple of the batch)
+BLOCK = 200
+HEADS_DIR = "./runs/heads"
 HISTORY, SEQ_LEN, PRED_LEN = DEFAULTS["history"], DEFAULTS["seq_len"], DEFAULTS["pred_len"]
 
 
@@ -88,8 +93,9 @@ def parse_args():
     p.add_argument("--candidates", type=int, help="drawn per query at random; 0 = every usable window")
     p.add_argument("--hide", help="e.g. P1 or P1,C1 (P: forecast patch, C: context patch from the "
                                   "origin back, REG); empty = read everywhere")
-    p.add_argument("--heads", help="needed by --select proposed, e.g. L12H1,L11H10,L10H12 (1-based layer "
-                                   "and head, as heads.py proposes)")
+    p.add_argument("--heads", help="needed by --select proposed: auto (the dataset's heads from heads.py, "
+                                   "runs/heads/<dataset>_val_exact.json) or e.g. L12H1,L11H10,L10H12 (1-based layer "
+                                   "and head)")
     p.add_argument("--head-weights", choices=["precompute", "exact"])
     p.add_argument("--value-score", choices=VALUE_SCORES,
                    help="proposed, precompute: score with the candidates run with their future hidden too "
@@ -123,7 +129,7 @@ def parse_args():
     if a.value_score != "none" and (a.db_stride != 1 or a.candidates == 0):
         p.error(f"--value-score {a.value_score} needs --db-stride 1 and --candidates > 0")
     if a.select == "proposed" and not a.heads:
-        p.error("--select proposed needs --heads; take them from heads.py (runs/heads/<dataset>_val_exact.json)")
+        p.error("--select proposed needs --heads (auto or a list)")
     if a.select_only and a.select == "none":
         p.error("--select-only needs a --select")
     return a
@@ -248,21 +254,40 @@ def _write(df: pd.DataFrame, path: str):
     os.replace(tmp, path)
 
 
-def forecast_channel(a, data, rows, ch, name, hide, heads):
-    """The predictions and the picked examples of one channel (either may be None)."""
+class Channel:
+    """The query windows of one channel and, once loaded, its train windows and their vectors."""
+
+    def __init__(self, a, data, ch, name):
+        self.ch, self.name = ch, name
+        self.query = data.windows(a.eval_split, ch, a.eval_stride)
+        self.pool = data.windows("train", ch, a.db_stride) if a.select != "none" else None
+
+
+def block_size(a, rows) -> int:
+    """Queries per unit of work: about BLOCK of them, a multiple of the batch rows.predict uses, so
+    that the batches (and so the numbers) are the same whichever unit a query falls in."""
+    if a.fusion == "concat" and a.select != "none":
+        length, k = a.top_k * (a.seq_len + a.pred_len + rows.patch) + a.history, 0
+    else:
+        length, k = a.history, 0 if a.select == "none" else a.top_k
+    batch = rows._chunk(length, k)
+    return batch * max(1, -(-BLOCK // batch))
+
+
+def forecast_block(a, data, rows, c, win, hide, heads):
+    """The predictions and the picked examples of the query windows win of channel c (either may be None)."""
     s = a.seq_len
-    query = data.windows(a.eval_split, ch, a.eval_stride)
-    win = np.arange(len(query), dtype=np.int64)
+    query = c.query[win]
     starts = win * a.eval_stride
-    history = data.history(a.eval_split, ch, starts, a.history)
+    history = data.history(a.eval_split, c.ch, starts, a.history)
     futures = query[:, s:]
     picked = None
     if a.select == "none":
         out = rows.predict(history)
     else:
-        pool = data.windows("train", ch, a.db_stride)
+        pool = c.pool
         limit = data.past_limit(a.eval_split, starts, a.db_stride, GAP)
-        cand, valid = candidates(limit, len(pool), a.candidates, a.seed, name, win)
+        cand, valid = candidates(limit, len(pool), a.candidates, a.seed, c.name, win)
         if a.select == "random":
             if not valid[:, :a.top_k].all():
                 raise ValueError(f"a query has fewer than k={a.top_k} candidates")
@@ -272,7 +297,7 @@ def forecast_channel(a, data, rows, ch, name, hide, heads):
         elif a.select == "oracle":
             idx, score = match(futures, history[:, -s:], pool[:, s:], pool[:, :s], cand, valid, a.top_k)
         else:
-            idx, score = top_k(select_head(a, rows, heads, history, pool, cand, valid, name), cand, valid, a.top_k)
+            idx, score = top_k(select_head(a, rows, heads, history, pool, cand, valid, c.name), cand, valid, a.top_k)
         ex = pool[idx]
         if a.select_only:
             out = None
@@ -280,14 +305,14 @@ def forecast_channel(a, data, rows, ch, name, hide, heads):
             out = rows.predict(history, ex[..., :s], ex[..., s:], hide)
         else:
             out = rows.predict(concat_context(history, ex, rows.patch, rows.context_length))
-        picked = pd.DataFrame({"channel": name, "window": np.repeat(win, a.top_k),
-                               "rank": np.tile(np.arange(a.top_k), len(query)),
+        picked = pd.DataFrame({"channel": c.name, "window": np.repeat(win, a.top_k),
+                               "rank": np.tile(np.arange(a.top_k), len(win)),
                                "db_index": idx.reshape(-1), "score": score.reshape(-1)})
     if out is None:
         return None, picked
-    n, p = len(query), a.pred_len
+    n, p = len(win), a.pred_len
     dates = data.future_dates(a.eval_split, starts)
-    table = pd.DataFrame({"channel": name, "window": np.repeat(win, p), "start": np.repeat(starts, p),
+    table = pd.DataFrame({"channel": c.name, "window": np.repeat(win, p), "start": np.repeat(starts, p),
                           "forecast_start": np.repeat(dates[:, 0], p), "h": np.tile(np.arange(p), n),
                           "date": dates.reshape(-1), "true": futures.reshape(-1)})
     for i, q in enumerate(REPORT_QUANTILES):
@@ -295,8 +320,21 @@ def forecast_channel(a, data, rows, ch, name, hide, heads):
     return table, picked
 
 
+def resolve_heads(a) -> str:
+    """--heads auto: the heads heads.py chose for the dataset (runs/heads/<dataset>_val_exact.json)."""
+    path = os.path.join(HEADS_DIR, f"{a.dataset}_val_exact.json")
+    if a.heads == "auto":
+        if not os.path.exists(path):
+            raise SystemExit(f"--heads auto needs {path}; run heads.py --dataset {a.dataset} --head-weights exact")
+        a.heads = json.load(open(path))["heads"]
+    if a.heads and os.path.exists(path) and json.load(open(path))["heads"] == a.heads:
+        return path
+    return None
+
+
 def main():
     a = parse_args()
+    heads_file = resolve_heads(a) if a.select == "proposed" else None
     stem = os.path.join(a.output_dir, run_name(a))
     done = f"{stem}_selected.parquet" if a.select_only else f"{stem}.parquet"
     parts = f"{stem}.parts"
@@ -316,42 +354,58 @@ def main():
         raise SystemExit(f"--history {a.history} exceeds the model's {rows.context_length}-point context")
     hide = rows.columns(a.hide)
     heads = parse_heads(a.heads) if a.heads else None
-    key = lambda name: os.path.join(parts, re.sub(r"[^0-9A-Za-z]", "", name))
-    finished = lambda name: os.path.exists(key(name) + ".json")
-
+    size = block_size(a, rows)
+    units = []
     for ch, name in enumerate(data.channels):
-        if finished(name) or not _claim(key(name) + ".lock"):
-            continue
-        t0 = time.time()
-        table, picked = forecast_channel(a, data, rows, ch, name, hide, heads)
-        if table is not None:
-            _write(table, key(name) + ".parquet")
-        if picked is not None:
-            _write(picked, key(name) + "_selected.parquet")
         n = len(data.windows(a.eval_split, ch, a.eval_stride))
-        with open(key(name) + ".json", "w") as f:
-            json.dump({"device": rows.device.type, "queries": n, "seconds": round(time.time() - t0, 1)}, f)
-        os.remove(key(name) + ".lock")
-        print(f"  [{ch + 1}/{data.n_channels}] {name}: {n} queries, {time.time() - t0:.0f} s on "
+        units += [(ch, name, b, np.arange(lo, min(lo + size, n))) for b, lo in enumerate(range(0, n, size))]
+    key = lambda name, b: os.path.join(parts, f"{re.sub(r'[^0-9A-Za-z]', '', name)}_{b:04d}")
+    finished = lambda u: os.path.exists(key(u[1], u[2]) + ".json")
+
+    loaded = None
+    for u in units:
+        ch, name, b, win = u
+        if finished(u) or not _claim(key(name, b) + ".lock"):
+            continue
+        if loaded is None or loaded.ch != ch:
+            loaded = Channel(a, data, ch, name)
+        t0 = time.time()
+        table, picked = forecast_block(a, data, rows, loaded, win, hide, heads)
+        if table is not None:
+            _write(table, key(name, b) + ".parquet")
+        if picked is not None:
+            _write(picked, key(name, b) + "_selected.parquet")
+        with open(key(name, b) + ".json", "w") as f:
+            json.dump({"device": rows.device.type, "queries": len(win), "seconds": round(time.time() - t0, 1)}, f)
+        os.remove(key(name, b) + ".lock")
+        print(f"  {name} [{win[0]}, {win[-1]}] of {len(loaded.query)}: {time.time() - t0:.0f} s on "
               f"{rows.device.type}", flush=True)
 
-    if not all(finished(c) for c in data.channels) or not _claim(os.path.join(parts, "join.lock")):
-        print(f"channels left to other processes; the last one writes {done}")
+    if not all(finished(u) for u in units) or not _claim(os.path.join(parts, "join.lock")):
+        print(f"units left to other processes; the last one writes {done}")
         return
     if os.path.exists(done):
         return
-    channels = {c: json.load(open(key(c) + ".json")) for c in data.channels}
+    runs = {}
+    for _, name, b, _ in units:
+        r = json.load(open(key(name, b) + ".json"))
+        c = runs.setdefault(name, {"queries": 0, "seconds": 0.0, "queries_by_device": {}})
+        c["queries"] += r["queries"]
+        c["seconds"] = round(c["seconds"] + r["seconds"], 1)
+        c["queries_by_device"][r["device"]] = c["queries_by_device"].get(r["device"], 0) + r["queries"]
     if not a.select_only:
-        _write(pd.concat([pd.read_parquet(key(c) + ".parquet") for c in data.channels], ignore_index=True),
+        _write(pd.concat([pd.read_parquet(key(n, b) + ".parquet") for _, n, b, _ in units], ignore_index=True),
                f"{stem}.parquet")
     if a.select != "none":
-        _write(pd.concat([pd.read_parquet(key(c) + "_selected.parquet") for c in data.channels],
+        _write(pd.concat([pd.read_parquet(key(n, b) + "_selected.parquet") for _, n, b, _ in units],
                          ignore_index=True), f"{stem}_selected.parquet")
     args = {k: v for k, v in vars(a).items() if k not in ("overwrite", "device", "threads")}
     with open(f"{stem}_args.json", "w") as f:
         json.dump({**args, "gap": GAP, "ett_months": ETT_MONTHS, "train_frac": TRAIN_FRAC,
-                   "test_frac": TEST_FRAC, "model": MODEL_NAME, "quantiles": REPORT_QUANTILES,
-                   "channels_used": data.channels, "channel_runs": channels}, f, indent=1)
+                   "test_frac": TEST_FRAC, "quantiles": REPORT_QUANTILES, "channels_used": data.channels,
+                   "heads_file": heads_file, "queries_per_unit": size, "channel_runs": runs,
+                   "provenance": provenance(MODEL_NAME, os.path.join(a.root_path, f"{a.dataset}.parquet"),
+                                            token_budget=TOKEN_BUDGET)}, f, indent=1)
     shutil.rmtree(parts)
     print(f"saved {done}")
 

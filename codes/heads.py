@@ -23,6 +23,7 @@ import numpy as np
 
 from chronos2 import Chronos2Rows, load_chronos2
 from dataset import TimeSeriesData
+from provenance import provenance
 from run import DATASET, DEFAULTS, DEVICE, ETT_MONTHS, GAP, MODEL_NAME, TEST_FRAC, TOKEN_BUDGET, TRAIN_FRAC
 from selection import VALUE_SCORES, candidate_terms, candidates, head_terms, head_weights, out_projection, standardize
 
@@ -155,8 +156,9 @@ def main():
     path = os.path.join(a.output_dir, f"{a.dataset}_val_{a.head_weights}{suffix}.json")
     args = {k: v for k, v in vars(a).items() if k not in ("device", "threads")}
     with open(path, "w") as f:
-        json.dump({**args, "gap": GAP, "model": MODEL_NAME, "heads": out["attn"]["top"],
-                   "correlation": out["attn"]["correlation"], "kinds": out}, f, indent=1)
+        json.dump({**args, "gap": GAP, "heads": out["attn"]["top"], "correlation": out["attn"]["correlation"],
+                   "kinds": out, "provenance": provenance(MODEL_NAME, os.path.join(a.root_path, f"{a.dataset}.parquet"),
+                                                          token_budget=TOKEN_BUDGET)}, f, indent=1)
     print(f"saved {path}")
 
 
