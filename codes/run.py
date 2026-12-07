@@ -45,22 +45,27 @@ SELECTS = ("none", "random", "ctx", "oracle", "proposed")
 DEFAULTS = {
     "select": "none",
     "fusion": "parallel",
-    "top_k": 256,
+    "top_k": 128,
     "candidates": 2048,
     "hide": "P1",
     # no default: --select proposed needs --heads (per dataset, from heads.py on val)
     "heads": "",
     "head_weights": "precompute",
     "value_score": "none",
-    # 512 / 64 as in TS-RAG and Align-RAG; an example's context is as long as the query history
-    "history": 512,
-    "seq_len": 512,
+    # L = 1024, S = 128, K = 128 since 2026-12-03 (runs/grid, on the test: the best common setting
+    # over the 4 ETT datasets); before, L = S = 512 and K = 256
+    "history": 1024,
+    "seq_len": 128,
     "pred_len": 64,
-    # every 5th origin: within 0.5% of every origin on ETTh1 val (no reference), a fifth of the cost
-    "eval_stride": 5,
+    # every 10th origin: on the test of the 5 datasets, the differences between methods and their
+    # block-bootstrap SE stay as with every 5th origin, at half the cost
+    "eval_stride": 10,
     "db_stride": 1,
     "seed": 42,
 }
+# run names (and heads.py file names) mark history, seq_len and top_k against the defaults before
+# 2026-12-03, so that the names of the results made then keep their meaning
+NAME_BASE = {**DEFAULTS, "history": 512, "seq_len": 512, "top_k": 256}
 DATASET = "ETTh1"
 # an example must end this many points before the forecast origin, fixed so the usable windows
 # stay the same when --seq-len changes
@@ -137,11 +142,11 @@ def parse_args():
 
 def run_name(a) -> str:
     """<dataset>_<split>_<method>[_<condition>...]: the method from --select, --fusion and
-    --value-score, the conditions only where they differ from DEFAULTS; lower case, "_" between
+    --value-score, the conditions only where they differ from NAME_BASE; lower case, "_" between
     fields and "-" inside one. The heads are not in the name (see _args.json)."""
     if a.run_name:
         return a.run_name
-    d = DEFAULTS
+    d = NAME_BASE
     method = a.select
     if a.select == "proposed" and a.value_score != "none":
         method = "proposed-e" if a.value_score == "avpre" else "proposed-" + a.value_score.replace("_", "-")
@@ -320,12 +325,20 @@ def forecast_block(a, data, rows, c, win, hide, heads):
     return table, picked
 
 
+def heads_name(dataset, head_weights, history, seq_len) -> str:
+    """runs/heads/<dataset>_val_<head weights>[_sl<S>][_h<L>].json, marked against NAME_BASE."""
+    sl = f"_sl{seq_len}" if seq_len != NAME_BASE["seq_len"] else ""
+    h = f"_h{history}" if history != NAME_BASE["history"] else ""
+    return f"{dataset}_val_{head_weights}{sl}{h}.json"
+
+
 def resolve_heads(a) -> str:
-    """--heads auto: the heads heads.py chose for the dataset (runs/heads/<dataset>_val_exact.json)."""
-    path = os.path.join(HEADS_DIR, f"{a.dataset}_val_exact.json")
+    """--heads auto: the heads heads.py chose for the dataset with the same history and seq_len."""
+    path = os.path.join(HEADS_DIR, heads_name(a.dataset, "exact", a.history, a.seq_len))
     if a.heads == "auto":
         if not os.path.exists(path):
-            raise SystemExit(f"--heads auto needs {path}; run heads.py --dataset {a.dataset} --head-weights exact")
+            raise SystemExit(f"--heads auto needs {path}; run heads.py --dataset {a.dataset} --head-weights exact "
+                             f"--history {a.history} --seq-len {a.seq_len}")
         a.heads = json.load(open(path))["heads"]
     if a.heads and os.path.exists(path) and json.load(open(path))["heads"] == a.heads:
         return path

@@ -24,7 +24,7 @@ import numpy as np
 from chronos2 import Chronos2Rows, load_chronos2
 from dataset import TimeSeriesData
 from provenance import provenance
-from run import DATASET, DEFAULTS, DEVICE, ETT_MONTHS, GAP, MODEL_NAME, TEST_FRAC, TOKEN_BUDGET, TRAIN_FRAC
+from run import DATASET, DEFAULTS, DEVICE, ETT_MONTHS, GAP, MODEL_NAME, TEST_FRAC, TOKEN_BUDGET, TRAIN_FRAC, heads_name
 from selection import VALUE_SCORES, candidate_terms, candidates, head_terms, head_weights, out_projection, standardize
 
 
@@ -152,8 +152,7 @@ def main():
         print(f"  layers {a.layers}, top {a.top}: {spec}")
         out[k] = {"top": spec, "correlation": mean.round(4).tolist()}
     os.makedirs(a.output_dir, exist_ok=True)
-    suffix = f"_h{a.history}" if a.history != DEFAULTS["history"] else ""
-    path = os.path.join(a.output_dir, f"{a.dataset}_val_{a.head_weights}{suffix}.json")
+    path = os.path.join(a.output_dir, heads_name(a.dataset, a.head_weights, a.history, a.seq_len))
     args = {k: v for k, v in vars(a).items() if k not in ("device", "threads")}
     with open(path, "w") as f:
         json.dump({**args, "gap": GAP, "heads": out["attn"]["top"], "correlation": out["attn"]["correlation"],
